@@ -29,6 +29,10 @@ const SIDEWALK = 0x7a787c
 const ASPHALT = 0x3b3a3e
 const CURB = 0x9a979e
 
+/** sombra proyectada de un edificio: px de desplazamiento (hacia el sureste) por metro de altura */
+const SHADOW_PX_PER_M = 3.4
+const SHADOW_ALPHA = 0.17
+
 /** techo visible sobre el visitante: por encima de todo lo que camina, debajo de balizas y efectos */
 const ROOF_DEPTH = 5000
 const TENT_DEPTH = 4990
@@ -294,6 +298,13 @@ export class OverworldScene extends WorldScene {
     const laneY = southY + sidewalk + 3.0 * m
     for (let x = bounds.x; x < bounds.x + bounds.width; x += 2.2 * m) road.lineBetween(x, laneY, x + 1.1 * m, laneY)
     road.setDepth(-12)
+    // grano del asfalto y la banqueta (una sola textura tapizada sobre toda la calle)
+    if (this.textures.exists("grain")) {
+      ;[
+        [eastX, bounds.y, bounds.x + bounds.width - eastX, bounds.height],
+        [bounds.x, southY, eastX - bounds.x, bounds.y + bounds.height - southY],
+      ].forEach(([x, y, w, h]) => this.add.tileSprite(x, y, w, h, "grain").setOrigin(0, 0).setDepth(-11.5))
+    }
 
     // piso del predio (polígono real)
     const ground = this.add.graphics()
@@ -313,6 +324,8 @@ export class OverworldScene extends WorldScene {
     maskGfx.fillPoints(map.boundary.map((p) => new Phaser.Math.Vector2(p.x, p.y)), true)
     tile.setMask(maskGfx.createGeometryMask())
 
+    // sombras proyectadas (sol del noroeste): dan altura a los volúmenes sin cambiar la planta
+    this.renderShadows()
     // edificios: huella real + nombre (interiores con piso, muros y techo que se vuelve transparente)
     map.buildings.forEach((b) => this.renderBuilding(b))
     this.renderNaveRoof()
@@ -434,22 +447,39 @@ export class OverworldScene extends WorldScene {
     if (b.interior) this.renderInterior(b)
 
     // techo: en los interiores va sobre el visitante (contenedor que se desvanece al entrar);
-    // en los demás edificios es la propia huella, bajo el visitante
-    const g = this.add.graphics()
-    g.fillStyle(style.fill, 1)
-    g.fillPoints(pts, true)
+    // en los demás edificios es la propia huella, bajo el visitante.
+    // La nave (grupo) pinta su techo completo en renderNaveRoof; aquí solo van sus letreros.
+    const layer: Phaser.GameObjects.GameObject[] = []
     if (!b.group) {
-      g.lineStyle(6, WALL, 1)
-      g.strokePoints(pts, true)
-      // sombra/cara sur dentro de la huella
-      g.fillStyle(style.edge, 0.5)
-      g.fillRect(b.bounds.x + 3, b.bounds.y + b.bounds.height - 16, b.bounds.width - 6, 13)
-    }
-    const layer: Phaser.GameObjects.GameObject[] = [g]
-    if (this.textures.exists(`roof-${b.spaceId}`) && b.bounds.width > 120) {
-      const roof = this.add.image(cx, cy, `roof-${b.spaceId}`)
-      roof.setDisplaySize(b.bounds.width - 12, b.bounds.height - 12).setAlpha(0.3)
-      layer.push(roof)
+      const r = b.bounds
+      const isRect = b.points.length === 4
+      const g = this.add.graphics()
+      g.fillStyle(style.fill, 1)
+      g.fillPoints(pts, true)
+      layer.push(g)
+      // lámina acanalada tapizada sobre el color del techo
+      if (this.textures.exists("lamina")) {
+        const lam = this.add.tileSprite(r.x + 3, r.y + 3, r.width - 6, r.height - 6, "lamina").setOrigin(0, 0)
+        if (!isRect) {
+          // huella no rectangular (VETA): la lámina se recorta al polígono
+          const mask = this.make.graphics({ x: 0, y: 0 }, false)
+          mask.fillStyle(0xffffff, 1)
+          mask.fillPoints(pts, true)
+          lam.setMask(mask.createGeometryMask())
+        }
+        layer.push(lam)
+      }
+      // pretil: muro visto desde arriba + filo claro por dentro + cara sur en sombra
+      const e = this.add.graphics()
+      e.fillStyle(style.edge, 0.55)
+      e.fillRect(r.x + 3, r.y + r.height - 15, r.width - 6, 12)
+      e.lineStyle(6, WALL, 1)
+      e.strokePoints(pts, true)
+      if (isRect) {
+        e.lineStyle(2, 0xffffff, 0.2)
+        e.strokeRect(r.x + 6, r.y + 6, r.width - 12, r.height - 12)
+      }
+      layer.push(e)
     }
 
     if (b.label) {
@@ -516,14 +546,23 @@ export class OverworldScene extends WorldScene {
     const x2 = Math.max(...xs)
     const y1 = Math.min(...ys)
     const y2 = Math.max(...ys)
+    const mid = (y1 + y2) / 2
+    // dos aguas: la norte recibe el sol, la sur queda un paso más oscura
+    const base = this.add.graphics()
+    base.fillStyle(0xd2cfca, 1)
+    base.fillRect(x1, y1, x2 - x1, mid - y1)
+    base.fillStyle(0xbab7b2, 1)
+    base.fillRect(x1, mid, x2 - x1, y2 - mid)
+    const under: Phaser.GameObjects.GameObject[] = [base]
+    if (this.textures.exists("lamina")) under.push(this.add.tileSprite(x1 + 3, y1, x2 - x1 - 6, y2 - y1 - 3, "lamina").setOrigin(0, 0))
     const g = this.add.graphics()
-    // agua sur un paso más oscura, cumbrera al centro, muro perimetral
-    g.fillStyle(0xbdbab5, 1)
-    g.fillRect(x1, (y1 + y2) / 2, x2 - x1, (y2 - y1) / 2)
-    g.lineStyle(4, 0x8f8c87, 1)
-    g.lineBetween(x1, (y1 + y2) / 2, x2, (y1 + y2) / 2)
-    g.lineStyle(1, 0xa9a6a1, 0.7)
-    for (let x = x1 + 24; x < x2; x += 24) g.lineBetween(x, y1 + 4, x, y2 - 4)
+    // cumbrera: caballete con filo claro arriba y sombra abajo
+    g.fillStyle(0x8f8c87, 1)
+    g.fillRect(x1, mid - 3, x2 - x1, 6)
+    g.fillStyle(0xffffff, 0.35)
+    g.fillRect(x1, mid - 3, x2 - x1, 1)
+    g.fillStyle(0x000000, 0.12)
+    g.fillRect(x1, mid + 3, x2 - x1, 5)
     // muros al sur, este y oeste; el frente norte está abierto al patio: solo el canto de la lámina
     g.lineStyle(6, WALL, 1)
     g.beginPath()
@@ -534,7 +573,33 @@ export class OverworldScene extends WorldScene {
     g.strokePath()
     g.lineStyle(3, 0x8f8c87, 1)
     g.lineBetween(x1, y1, x2, y1)
-    this.roofContainer("nave").addAt(g, 0)
+    under.push(g)
+    // van al fondo del contenedor: los letreros de cada módulo quedan encima
+    this.roofContainer("nave").addAt(under, 0)
+  }
+
+  /** sombra de cada volumen sobre el piso: la huella barrida hacia el sureste según su altura */
+  private renderShadows() {
+    const g = this.add.graphics()
+    g.fillStyle(0x000000, SHADOW_ALPHA)
+    const sweep = (x1: number, y1: number, x2: number, y2: number, k: number) => {
+      // hexágono del barrido de un rectángulo (sin repetir la huella: la tapa el propio edificio)
+      g.fillPoints([[x2, y1], [x2 + k, y1 + k], [x2 + k, y2 + k], [x1 + k, y2 + k], [x1, y2], [x2, y2]].map(([x, y]) => new Phaser.Math.Vector2(x, y)), true)
+    }
+    const naves = this.map.buildings.filter((b) => b.group === "nave")
+    this.map.buildings.forEach((b) => {
+      if (b.group) return
+      const k = b.heightM * SHADOW_PX_PER_M
+      if (b.points.length === 4) sweep(b.bounds.x, b.bounds.y, b.bounds.x + b.bounds.width, b.bounds.y + b.bounds.height, k)
+      else g.fillPoints(b.points.map((p) => new Phaser.Math.Vector2(p.x + k, p.y + k)), true)
+    })
+    if (naves.length > 0) {
+      const xs = naves.flatMap((b) => [b.bounds.x, b.bounds.x + b.bounds.width])
+      const ys = naves.flatMap((b) => [b.bounds.y, b.bounds.y + b.bounds.height])
+      sweep(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), naves[0].heightM * SHADOW_PX_PER_M)
+    }
+    // sobre el piso y la calle, debajo de umbrales, muros y edificios
+    g.setDepth(-8.6)
   }
 
   /** carpa beduina en la Nave 02: lona oscura con costuras, cuerdas y estacas; segundo techo bajo la lámina */

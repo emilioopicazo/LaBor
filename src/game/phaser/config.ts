@@ -4,9 +4,12 @@
 
 export const PX_PER_M = 48
 
-/** velocidad del visitante (px/s) ≈ 3.5 m/s: caminar con ganas */
-export const PLAYER_SPEED = 170
+/** velocidad del visitante (px/s) ≈ 4 m/s: caminar con ganas */
+export const PLAYER_SPEED = 192
 export const FAST_TRAVEL_MULT = 2.6
+/** toque lejano en el piso: el trayecto largo se recorre a paso vivo */
+export const TAP_BOOST_MULT = 1.45
+export const TAP_BOOST_MIN_PX = 520
 /** radio del colisionador de pies (≈ 0.33 m) */
 export const PLAYER_RADIUS = 16
 export const PLAYER_SCALE = 3
@@ -14,8 +17,12 @@ export const WALK_FPS = 8
 
 /** cámara */
 export const CAM_LERP = 0.09
-export const DEADZONE_W = 0.34
-export const DEADZONE_H = 0.24
+/** zona muerta chica: el visitante no se pega al borde hacia el que camina */
+export const DEADZONE_W = 0.1
+export const DEADZONE_H = 0.08
+/** la cámara se adelanta hacia donde caminas (fracción del área visible) y qué tan rápido (1/s) */
+export const LOOK_AHEAD = 0.14
+export const LOOK_LERP = 2.2
 /** margen visible alrededor del predio (m) */
 export const WORLD_MARGIN_M = 2.2
 export const ROOM_MARGIN = 96

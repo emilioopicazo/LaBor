@@ -19,6 +19,10 @@ import {
   FOCUS_ZOOM_MULT,
   JOY_ZONE_TOP,
   JOY_ZONE_X,
+  LOOK_AHEAD,
+  LOOK_LERP,
+  TAP_BOOST_MIN_PX,
+  TAP_BOOST_MULT,
   PLAYER_RADIUS,
   PLAYER_SCALE,
   PLAYER_SPEED,
@@ -98,6 +102,11 @@ export abstract class WorldScene extends Phaser.Scene implements GameCommands {
   private tap: TapCandidate | null = null
   private path: Vec[] = []
   private fastTravel: string | null = null
+  /** trayecto largo por toque: se camina a paso vivo */
+  private tapBoost = false
+  /** adelanto actual de la cámara hacia la dirección de marcha (px de mundo) */
+  private lookX = 0
+  private lookY = 0
   private marker!: Phaser.GameObjects.Graphics
   protected paused = false
   private hasMoved = false
@@ -472,6 +481,13 @@ export abstract class WorldScene extends Phaser.Scene implements GameCommands {
   private walkTo(target: Vec, fastTravelId: string | null) {
     const path = findPath({ x: this.px, y: this.py }, target, PLAYER_RADIUS, this.geo, this.nav)
     if (path.length === 0) return
+    let length = 0
+    let from = { x: this.px, y: this.py }
+    for (const p of path) {
+      length += dist(from.x, from.y, p.x, p.y)
+      from = p
+    }
+    this.tapBoost = fastTravelId === null && length > TAP_BOOST_MIN_PX
     this.path = path
     this.fastTravel = fastTravelId
     this.drawMarker(target)
@@ -479,6 +495,7 @@ export abstract class WorldScene extends Phaser.Scene implements GameCommands {
 
   private cancelPath() {
     this.path = []
+    this.tapBoost = false
     this.fastTravel = null
     this.marker.clear()
   }
@@ -500,7 +517,7 @@ export abstract class WorldScene extends Phaser.Scene implements GameCommands {
     const dt = Math.min(deltaMs, 50) / 1000
     let vx = 0
     let vy = 0
-    let fast = false
+    let mult = 1
     // vigilante: un joystick sin dedo abajo (evento perdido) se suelta solo
     if (this.joystick.active && !this.joystickOwnerDown()) this.releaseJoystick()
     if (!this.paused) {
@@ -539,8 +556,8 @@ export abstract class WorldScene extends Phaser.Scene implements GameCommands {
           } else {
             vx = (next.x - this.px) / d
             vy = (next.y - this.py) / d
-            fast = this.fastTravel !== null
-            const step = PLAYER_SPEED * (fast ? FAST_TRAVEL_MULT : 1) * dt
+            mult = this.fastTravel !== null ? FAST_TRAVEL_MULT : this.tapBoost ? TAP_BOOST_MULT : 1
+            const step = PLAYER_SPEED * mult * dt
             if (step > d) {
               vx *= d / step
               vy *= d / step
@@ -550,7 +567,7 @@ export abstract class WorldScene extends Phaser.Scene implements GameCommands {
       }
     }
 
-    const step = PLAYER_SPEED * (fast ? FAST_TRAVEL_MULT : 1) * dt
+    const step = PLAYER_SPEED * mult * dt
     let moved = false
     if (vx !== 0 || vy !== 0) {
       const next = moveWithSliding(this.px, this.py, vx * step, vy * step, PLAYER_RADIUS, this.geo)
@@ -569,6 +586,8 @@ export abstract class WorldScene extends Phaser.Scene implements GameCommands {
     const wasMoving = this.moving
     this.moving = moved
     if (this.moving !== wasMoving || moved) this.applyAnimation()
+
+    this.updateLookAhead(moved ? vx : 0, moved ? vy : 0, dt)
 
     this.player.setPosition(Math.round(this.px), Math.round(this.py))
     this.player.setDepth(this.py)
@@ -795,7 +814,26 @@ export abstract class WorldScene extends Phaser.Scene implements GameCommands {
     this.py = p.y
     this.cancelPath()
     this.player.setPosition(Math.round(this.px), Math.round(this.py))
+    this.lookX = 0
+    this.lookY = 0
+    this.cameras.main.setFollowOffset(0, 36)
     this.cameras.main.centerOn(this.px, this.py - 36)
+  }
+
+  /**
+   * La cámara se adelanta hacia donde caminas: ves lo que viene, no lo que dejas.
+   * Al detenerte conserva el encuadre (no regresa sola: sin vaivén).
+   */
+  private updateLookAhead(vx: number, vy: number, dt: number) {
+    if (this.reducedMotion || (vx === 0 && vy === 0)) return
+    const cam = this.cameras.main
+    const l = Math.hypot(vx, vy) || 1
+    const tx = (vx / l) * LOOK_AHEAD * (cam.width / cam.zoom)
+    const ty = (vy / l) * LOOK_AHEAD * (cam.height / cam.zoom)
+    const k = 1 - Math.exp(-dt * LOOK_LERP)
+    this.lookX += (tx - this.lookX) * k
+    this.lookY += (ty - this.lookY) * k
+    cam.setFollowOffset(-this.lookX, 36 - this.lookY)
   }
 
   setAvatar(avatarId: string) {

@@ -1030,7 +1030,7 @@
           "id": 22,
           "name": "main-ingreso",
           "type": "spawn",
-          "x": 1723.2,
+          "x": 1569.6,
           "y": 1312.8,
           "width": 0,
           "height": 0,
@@ -1046,7 +1046,7 @@
             {
               "name": "note",
               "type": "string",
-              "value": "INGRESO real del plano (Calle 12 Sur)"
+              "value": "INGRESO real del plano (Calle 12 Sur), ya dentro del predio"
             }
           ]
         },

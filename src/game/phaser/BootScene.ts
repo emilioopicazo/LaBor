@@ -17,10 +17,6 @@ export class BootScene extends Phaser.Scene {
   preload() {
     this.load.json("map", "/maps/labor-overworld.tmj")
     Object.entries(ASSETS).forEach(([key, value]) => {
-      if (key === "roofs") {
-        Object.entries(value as Record<string, { src: string }>).forEach(([id, a]) => this.load.image(`roof-${id}`, a.src))
-        return
-      }
       const a = value as { src?: string }
       if (a.src) this.load.image(key, a.src)
     })
@@ -114,7 +110,45 @@ export class BootScene extends Phaser.Scene {
       g.fillRect(0, 1, 4, 2)
       g.generateTexture(key as string, 4, 4)
     })
+    this.makeSurfaceTextures(g)
     g.destroy()
+  }
+
+  /**
+   * Superficies procedurales (sin arte dibujado a mano):
+   * - `lamina`: acanalado vertical translúcido (brillo + sombra por onda) que se
+   *   tapiza sobre cualquier color de techo.
+   * - `grain`: grano fino para asfalto y banqueta (motas claras y oscuras).
+   */
+  private makeSurfaceTextures(g: Phaser.GameObjects.Graphics) {
+    // lámina: onda de 12 px (≈ 25 cm): cresta clara, valle oscuro
+    g.clear()
+    g.fillStyle(0xffffff, 0.16)
+    g.fillRect(0, 0, 1, 12)
+    g.fillStyle(0xffffff, 0.07)
+    g.fillRect(1, 0, 2, 12)
+    g.fillStyle(0x000000, 0.06)
+    g.fillRect(5, 0, 1, 12)
+    g.fillStyle(0x000000, 0.13)
+    g.fillRect(6, 0, 2, 12)
+    g.fillStyle(0x000000, 0.06)
+    g.fillRect(8, 0, 1, 12)
+    g.generateTexture("lamina", 12, 12)
+    // grano: generador determinista (mismo patrón en cada carga)
+    g.clear()
+    let seed = 20261201
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0
+      return seed / 4294967296
+    }
+    for (let i = 0; i < 520; i++) {
+      const x = Math.floor(rnd() * 96)
+      const y = Math.floor(rnd() * 96)
+      const light = rnd() < 0.45
+      g.fillStyle(light ? 0xffffff : 0x000000, light ? 0.05 + rnd() * 0.05 : 0.06 + rnd() * 0.08)
+      g.fillRect(x, y, rnd() < 0.2 ? 2 : 1, 1)
+    }
+    g.generateTexture("grain", 96, 96)
   }
 
   create() {

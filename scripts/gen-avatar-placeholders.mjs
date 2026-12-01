@@ -11,7 +11,6 @@ import zlib from "node:zlib"
 // ---- retículas base (roles → paleta por avatar) ----------------------
 // . transparente · H pelo · S piel · E ojo · T playera · t sombra playera
 // B pantalón · b sombra pantalón · F calzado · A accesorio · G lentes · M metal
-// V chaleco · W franja reflejante · L cuero (cinturón)   ← solo JUAN (personaje de MANNNO)
 const DOWN_IDLE = `
 ................
 ................
@@ -248,21 +247,8 @@ function patches(id) {
       line(P.side, 4, 6, 9, "A"); ;[6, 7, 8].forEach((y) => { P.side.push([y, 6, "A"]) }); line(P.side, 8, 8, 10, "G")
       ;[13, 14, 15, 16].forEach((y) => P.side.push([y, 7, "t"])); P.side.push([15, 7, "M"])
       break
-    case "juan": // casco rojo, bigote, chaleco con franja, cinturón de herramientas y martillo colgando
-      line(P.down, 4, 6, 9, "A"); line(P.down, 5, 5, 10, "A"); line(P.down, 6, 4, 11, "A")
-      line(P.down, 9, 6, 9, "G")
-      ;[13, 14, 15, 16, 17].forEach((y) => { line(P.down, y, 4, 6, "V"); line(P.down, y, 9, 11, "V") })
-      line(P.down, 15, 4, 6, "W"); line(P.down, 15, 9, 11, "W")
-      line(P.down, 18, 4, 11, "L"); P.down.push([18, 7, "M"], [18, 8, "M"], [19, 12, "M"], [20, 12, "L"], [21, 12, "L"])
-      line(P.up, 4, 6, 9, "A"); line(P.up, 5, 5, 10, "A"); line(P.up, 6, 5, 10, "A")
-      ;[13, 14, 15, 16, 17].forEach((y) => line(P.up, y, 4, 11, "V"))
-      line(P.up, 15, 4, 11, "W")
-      line(P.up, 18, 4, 11, "L"); P.up.push([19, 3, "M"], [20, 3, "L"], [21, 3, "L"])
-      line(P.side, 4, 6, 9, "A"); line(P.side, 5, 5, 10, "A"); line(P.side, 6, 5, 12, "A")
-      P.side.push([9, 8, "G"], [9, 9, "G"])
-      ;[13, 14, 15, 16].forEach((y) => line(P.side, y, 5, 8, "V")); line(P.side, 17, 6, 8, "V")
-      line(P.side, 15, 5, 8, "W")
-      line(P.side, 18, 6, 9, "L"); P.side.push([18, 9, "M"])
+    case "juan": // sin accesorios: playera negra de manga corta (antebrazos descubiertos), jeans azules, pelo negro
+      ;[14, 15].forEach((y) => { P.down.push([y, 3, "S"], [y, 12, "S"]); P.up.push([y, 3, "S"], [y, 12, "S"]) })
       break
   }
   return P
@@ -275,8 +261,8 @@ const PALETTES = {
   tuluminati: { H: "#2e2620", S: "#c99a72", E: "#1b1a18", T: "#e7dcc4", t: "#cdbfa3", B: "#b59c7a", b: "#9a8262", F: "#7a5a3c", A: "#b8663d", G: "#1b1a18", M: "#d9c9a5" },
   creativa: { H: "#1f1b18", S: "#d4a880", E: "#1b1a18", T: "#e5e1d6", t: "#c8c3b6", B: "#4b4b4a", b: "#353534", F: "#2a2622", A: "#b8663d", G: "#1b1a18", M: "#d9c9a5" },
   "nomada-nocturno": { H: "#141312", S: "#b98a68", E: "#1b1a18", T: "#1e1d1c", t: "#111010", B: "#2c2b2a", b: "#1c1b1a", F: "#0f0e0d", A: "#3a3937", G: "#0b0b0a", M: "#c9b18f" },
-  // personaje no jugable: Juan, de MANNNO (no aparece en el selector)
-  juan: { H: "#1c1815", S: "#a8754f", E: "#1b1a18", T: "#8a8d93", t: "#6f7278", B: "#3d4654", b: "#2d3440", F: "#3a2c20", A: "#b4544b", G: "#1b1a18", M: "#c9c6c2", V: "#3a393d", W: "#e6e3dd", L: "#6b4a2e" },
+  // personaje no jugable: Juan, de MANNNO (no aparece en el selector). Playera negra, jeans azules, pelo negro.
+  juan: { H: "#141312", S: "#a8754f", E: "#1b1a18", T: "#1f1e1d", t: "#121110", B: "#3f5f8a", b: "#2e486c", F: "#2a2622", A: "#1f1e1d", G: "#1b1a18", M: "#c9c6c2" },
 }
 
 // ---- PNG mínimo ---------------------------------------------------------

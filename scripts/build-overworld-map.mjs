@@ -190,7 +190,8 @@ const PROPS = [
 
 // ---- spawns ----------------------------------------------------------
 const SPAWNS = [
-  { id: "main-ingreso", x: 35.9, y: 27.35, facing: "left", note: "INGRESO real del plano (Calle 12 Sur)" },
+  // recién cruzado el portón: la primera pantalla muestra el patio (la calle queda a la espalda)
+  { id: "main-ingreso", x: 32.7, y: 27.35, facing: "left", note: "INGRESO real del plano (Calle 12 Sur), ya dentro del predio" },
   ...DOORS.map(([spaceId, x, y, n]) => ({
     id: `return-${spaceId}`,
     x: x + NORMAL[n][0] * 0.8,

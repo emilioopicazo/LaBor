@@ -171,8 +171,9 @@ nave: disponibles.**
 Juan trabaja para MANNNO y tiene carácter propio: consigue todo a mejor precio,
 sabe hacer de todo y siempre trae una solución. Vive en `src/data/people.ts`
 (`CHARACTERS`) y su hoja de sprites la genera `scripts/gen-avatar-placeholders.mjs`
-(`juan.png`: casco rojo, bigote, chaleco con franja, cinturón y martillo; no sale
-en el selector, se carga por `NPC_SHEETS`). En el patio hace una ronda frente a
+(`juan.png`: playera negra, jeans azules, pelo negro, sin accesorios: es un amigo
+que trabaja en MANNNO, no un albañil; no sale en el selector, se carga por
+`NPC_SHEETS`). En el patio hace una ronda frente a
 MANNNO; cuando el visitante se acerca se detiene, voltea y suelta una de sus
 frases en un globo (rota en secuencia). Es un interactuable que se mueve con él:
 **HABLAR** abre su ficha (`CharacterOverlay`) con un solo camino, **PREGUNTAR POR
