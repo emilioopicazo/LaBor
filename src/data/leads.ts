@@ -35,9 +35,15 @@ export function waitlistLink(space: WorkshopSpace): string {
   return whatsappLink(`Hola La Bor, ${spaceRef(space)} aparece reservado. Quiero entrar a la lista de espera por si se libera, y conocer otros espacios parecidos.`)
 }
 
-/** EN OBRA: avisarme cuando abra (Pabellón 01) */
+/** PRÓXIMA APERTURA: avisarme cuando abra el taller nuevo */
 export function openingLink(space: WorkshopSpace): string {
-  return whatsappLink(`Hola La Bor, me interesa ${spaceRef(space)}, que está en obra. Avísenme antes que a nadie cuando esté listo y díganme si puedo apartarlo desde ahora.`)
+  return whatsappLink(`Hola La Bor, vi que ${space.name} está por abrir. Avísenme cuando abra, y cuéntenme qué espacios siguen disponibles.`)
+}
+
+/** Juan (MANNNO): el mensaje llega al WhatsApp del taller preguntando por él */
+export function characterLink(space: WorkshopSpace, name: string): string | null {
+  if (!space.contact) return null
+  return whatsappLinkTo(space.contact.phoneWa, `Hola, vengo del recorrido de La Bor (labortulum.com). Me dijeron que ${name} lo resuelve todo. Necesito: ___.`)
 }
 
 /** AGENDAR VISITA (con o sin espacio) */

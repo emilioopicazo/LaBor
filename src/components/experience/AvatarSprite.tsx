@@ -1,7 +1,8 @@
-import { FRAME_H, FRAME_W, type AvatarDef } from "../../data/avatars"
+import { FRAME_H, FRAME_W } from "../../data/avatars"
 
 interface AvatarSpriteProps {
-  avatar: AvatarDef
+  /** cualquier sheet 16×28 de 4×3 (avatar o personaje) */
+  avatar: { sheet: string }
   scale: number
   /** anima el ciclo de caminar (frente) */
   walking?: boolean

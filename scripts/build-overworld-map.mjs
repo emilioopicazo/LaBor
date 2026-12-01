@@ -35,7 +35,8 @@ const BOUNDARY = [
 // VETA/MANNNO punteada en y=17.60; quiebre del muro en y=29.80.
 // interior: se entra sin cambiar de escena (la huella es caminable; los muros
 // son rectángulos en OBSTACLES y el techo se vuelve transparente al entrar).
-// construction: en obra (bloquea; albañiles trabajando afuera).
+// solid: edificio cerrado cuya huella queda DENTRO del polígono caminable
+// (no se puede recortar sin hueco): se bloquea con un rectángulo en OBSTACLES.
 // group: varias huellas bajo un mismo techo (la nave es una sola, subdividida).
 // heightM: altura visual para la perspectiva (fachadas).
 const BUILDINGS = {
@@ -46,9 +47,9 @@ const BUILDINGS = {
   "franja-sur": { name: "PRÓXIMAMENTE", poly: [[0, 29.8], [5.5, 29.8], [5.5, 42.09], [0.32, 42.09]], enterable: false, heightM: 3 },
   "pabellon-04": { name: "PABELLÓN 04", rect: [5.5, 4.65, 11.55, 11.65], interior: true, heightM: 3.5 },
   contraste: { name: "CONTRASTE", rect: [11.55, 4.65, 17.6, 11.65], heightM: 3.5 },
-  "pabellon-01": { name: "PABELLÓN 01", rect: [22.9, 4.65, 34.9, 11.46], construction: true, heightM: 3.5 },
+  "pabellon-01": { name: "PABELLÓN 01", rect: [22.9, 4.65, 34.9, 11.46], heightM: 3.5 },
   "pabellon-02": { name: "PABELLÓN 02", rect: [22.9, 11.46, 34.9, 18.13], interior: true, heightM: 3.5 },
-  "pabellon-03": { name: "PABELLÓN 03", rect: [27.9, 18.13, 34.9, 24.8], interior: true, heightM: 3.5 },
+  "pabellon-03": { name: "PABELLÓN 03", rect: [27.9, 18.13, 34.9, 24.8], solid: true, heightM: 3.5 },
   "nave-03": { name: "NAVE 03", rect: [7.5, 29.9, 15.35, 42.09], interior: true, group: "nave", heightM: 7 },
   "nave-02": { name: "NAVE 02", rect: [15.35, 29.9, 25.05, 42.09], interior: true, group: "nave", heightM: 7 },
   "nave-01": { name: "NAVE 01", rect: [25.05, 29.9, 34.9, 42.09], interior: true, group: "nave", heightM: 7 },
@@ -112,15 +113,17 @@ function naveWalls() {
   push("e", y1, y2, false, x2)
   return out
 }
-const INTERIOR_WALLS = [...wallsOf("pabellon-04"), ...wallsOf("pabellon-02"), ...wallsOf("pabellon-03"), ...naveWalls()]
+const INTERIOR_WALLS = [...wallsOf("pabellon-04"), ...wallsOf("pabellon-02"), ...naveWalls()]
+// edificios cerrados dentro del área caminable: toda la huella bloquea
+const SOLIDS = Object.entries(BUILDINGS).filter(([, b]) => b.solid && b.rect).map(([id, b]) => ({ id: `${id}-solid`, rect: b.rect }))
 
 // (sin salidas de los pabellones a la calle: la única abertura del muro este es el INGRESO)
 
 // ---- circulación --------------------------------------------------------
-// Patio + pasillo del árbol + interiores de P04, P02, P03 y la nave +
+// Patio + pasillo del árbol + interiores de P04, P02 y la nave +
 // Calle 12 Sur completa (banqueta 1.7 m + carril 2.4 m, x 34.9–39.0).
-// Un solo polígono sin huecos: rodea CONTRASTE, P01 (en obra) y los
-// talleres de la franja oeste; los muros interiores van en OBSTACLES.
+// Un solo polígono sin huecos: rodea CONTRASTE, P01 y los talleres de la
+// franja oeste; los muros interiores y P03 (sólido) van en OBSTACLES.
 const STREET_X = 39.0
 const WALKABLE = [
   [5.65, 4.65], [11.55, 4.65], [11.55, 11.65], [17.6, 11.65], [17.6, 4.8], [22.9, 4.8],
@@ -153,7 +156,6 @@ const POIS = [
   // puntos de información dentro de cada interior (abren la ficha del espacio)
   { id: "pabellon-04-info", x: 8.5, y: 8.4, r: 1.6, action: "INFO", missionRole: "", label: "PABELLÓN 04", spaceId: "pabellon-04" },
   { id: "pabellon-02-info", x: 26.0, y: 14.8, r: 1.6, action: "INFO", missionRole: "", label: "PABELLÓN 02", spaceId: "pabellon-02" },
-  { id: "pabellon-03-info", x: 31.4, y: 21.5, r: 1.6, action: "INFO", missionRole: "", label: "PABELLÓN 03", spaceId: "pabellon-03" },
   { id: "nave-03-info", x: 11.4, y: 34.0, r: 1.6, action: "INFO", missionRole: "", label: "NAVE 03", spaceId: "nave-03" },
   { id: "nave-02-info", x: 20.2, y: 32.2, r: 1.6, action: "INFO", missionRole: "", label: "NAVE 02", spaceId: "nave-02" },
   { id: "nave-01-info", x: 30.0, y: 34.0, r: 1.6, action: "INFO", missionRole: "", label: "NAVE 01", spaceId: "nave-01" },
@@ -274,11 +276,11 @@ const layers = [
   layer(
     "BUILDING_COLLISION",
     Object.entries(BUILDINGS).map(([id, b]) => {
-      const props = [prop("spaceId", id), prop("label", b.name), prop("enterable", b.enterable !== false), prop("interior", b.interior === true), prop("construction", b.construction === true), prop("group", b.group ?? ""), prop("heightM", b.heightM ?? 3.5)]
+      const props = [prop("spaceId", id), prop("label", b.name), prop("enterable", b.enterable !== false), prop("interior", b.interior === true), prop("group", b.group ?? ""), prop("heightM", b.heightM ?? 3.5)]
       return b.rect ? rectObj(id, "building", b.rect, props) : polygonObj(id, "building", b.poly, props)
     }),
   ),
-  layer("WALKABLE", [polygonObj("patio", "walkable", WALKABLE, [prop("note", "Patio + pasillo del árbol + interiores (P04, P02, P03, nave) + Calle 12 Sur.")])]),
+  layer("WALKABLE", [polygonObj("patio", "walkable", WALKABLE, [prop("note", "Patio + pasillo del árbol + interiores (P04, P02, nave) + Calle 12 Sur.")])]),
   layer(
     "DOORS",
     DOORS.map(([spaceId, x, y, n, action]) =>
@@ -311,6 +313,7 @@ const layers = [
   layer("OBSTACLES", [
     ...OBSTACLES.map((o) => ellipseObj(o.id, "obstacle", o.x, o.y, o.r)),
     ...INTERIOR_WALLS.map((w) => rectObj(w.id, "obstacle", w.rect, [prop("wall", true)])),
+    ...SOLIDS.map((s) => rectObj(s.id, "obstacle", s.rect, [prop("solid", true)])),
   ]),
   layer("DEPTH_ANCHORS", [
     pointObj("tree-main-canopy", "depth-anchor", TREE.x, TREE.y + 0.35, [prop("for", "tree-main-canopy"), prop("offset", 40)]),
@@ -374,9 +377,9 @@ console.log("→", out, `${map.width * PX}×${map.height * PX}px`, "objetos:", n
     streetX: STREET_X,
     ingreso: { x: 34.9, y: 27.35 },
     tree: { x: TREE.x, y: TREE.y, r: TREE.canopyR },
-    buildings: Object.entries(BUILDINGS).map(([id, b]) => ({ id, label: b.name, poly: polyOf(b), interior: b.interior === true, construction: b.construction === true, group: b.group ?? "", enterable: b.enterable !== false })),
+    buildings: Object.entries(BUILDINGS).map(([id, b]) => ({ id, label: b.name, poly: polyOf(b), interior: b.interior === true, group: b.group ?? "", enterable: b.enterable !== false })),
   }
-  const ts = `// GENERADO por scripts/build-overworld-map.mjs — no editar a mano.\n// Plano del predio en metros (para el intro). Fuente de verdad: el generador.\nexport interface PlanBuilding {\n  id: string\n  label: string\n  poly: Array<[number, number]>\n  interior: boolean\n  construction: boolean\n  group: string\n  enterable: boolean\n}\nexport const PLAN = ${JSON.stringify(plan, null, 2)} as const satisfies {\n  boundary: ReadonlyArray<readonly [number, number]>\n  streetX: number\n  ingreso: { x: number; y: number }\n  tree: { x: number; y: number; r: number }\n  buildings: ReadonlyArray<PlanBuilding>\n}\n`
+  const ts = `// GENERADO por scripts/build-overworld-map.mjs — no editar a mano.\n// Plano del predio en metros (para el intro). Fuente de verdad: el generador.\nexport interface PlanBuilding {\n  id: string\n  label: string\n  poly: Array<[number, number]>\n  interior: boolean\n  group: string\n  enterable: boolean\n}\nexport const PLAN = ${JSON.stringify(plan, null, 2)} as const satisfies {\n  boundary: ReadonlyArray<readonly [number, number]>\n  streetX: number\n  ingreso: { x: number; y: number }\n  tree: { x: number; y: number; r: number }\n  buildings: ReadonlyArray<PlanBuilding>\n}\n`
   fs.writeFileSync(planOut, ts)
   console.log(`→ ${planOut}`)
 }

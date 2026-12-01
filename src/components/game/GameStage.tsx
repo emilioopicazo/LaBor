@@ -3,7 +3,9 @@ import { isCoarsePointer } from "../../config/world"
 import { DEFAULT_AVATAR } from "../../data/avatars"
 import { eventShortLabel, nextEvent } from "../../data/events"
 import { EventPopup } from "../experience/EventPopup"
+import { CharacterOverlay } from "../experience/CharacterOverlay"
 import { PersonOverlay } from "../experience/PersonOverlay"
+import { getCharacter } from "../../data/people"
 import { ROOMS } from "../../data/rooms"
 import { SPACES, getSpace } from "../../data/spaces"
 import { gameCommands, gameEvents, type Interactable, type MarkerState } from "../../game/bridge"
@@ -31,6 +33,7 @@ type Overlay =
   | { type: "avatar" }
   | { type: "event" }
   | { type: "person"; spaceId: string }
+  | { type: "character"; id: string }
 
 interface GameStageProps {
   /** el mundo recibe input (intro y selector cerrados) */
@@ -124,7 +127,9 @@ export function GameStage({ active, opening = false }: GameStageProps) {
         if (t.spaceId) setOverlay({ type: "space", id: t.spaceId })
         return
       case "person":
-        if (t.spaceId) setOverlay({ type: "person", spaceId: t.spaceId })
+        // personaje del patio (Juan) o la persona de contacto de un taller
+        if (getCharacter(t.id)) setOverlay({ type: "character", id: t.id })
+        else if (t.spaceId) setOverlay({ type: "person", spaceId: t.spaceId })
         return
     }
   }, [openEvent])
@@ -320,6 +325,15 @@ export function GameStage({ active, opening = false }: GameStageProps) {
       {overlay?.type === "mission" && <MissionOverlay onClose={closeOverlay} onGoTo={travelTo} />}
 
       {overlay?.type === "event" && <EventPopup onClose={closeOverlay} />}
+
+      {overlay?.type === "character" && getCharacter(overlay.id) && getSpace(getCharacter(overlay.id)!.spaceId) && (
+        <CharacterOverlay
+          character={getCharacter(overlay.id)!}
+          space={getSpace(getCharacter(overlay.id)!.spaceId)!}
+          onClose={closeOverlay}
+          onViewSpace={(id) => setOverlay({ type: "space", id })}
+        />
+      )}
 
       {overlay?.type === "person" && getSpace(overlay.spaceId) && (
         <PersonOverlay space={getSpace(overlay.spaceId)!} onClose={closeOverlay} onViewSpace={(id) => setOverlay({ type: "space", id })} />

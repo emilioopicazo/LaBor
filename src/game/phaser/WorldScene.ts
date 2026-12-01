@@ -7,7 +7,7 @@
 // ============================================================
 
 import Phaser from "phaser"
-import { AVATARS, DEFAULT_AVATAR } from "../../data/avatars"
+import { AVATARS, DEFAULT_AVATAR, NPC_SHEETS } from "../../data/avatars"
 import { gameEvents, registerController, type GameCommands, type Interactable, type MarkerState } from "../bridge"
 import type { Facing, Rect, Vec } from "../map/tiled"
 import { buildNavGraph, canStand, dist, findPath, moveWithSliding, nearestStandable, type Geometry, type NavGraph } from "../world/collision"
@@ -869,9 +869,9 @@ export abstract class WorldScene extends Phaser.Scene implements GameCommands {
   }
 }
 
-/** registra animaciones de los 5 avatares (una vez, en Boot) */
+/** registra animaciones de los 5 avatares y de los personajes no jugables (una vez, en Boot) */
 export function createAvatarAnimations(anims: Phaser.Animations.AnimationManager) {
-  AVATARS.forEach((a) => {
+  ;[...AVATARS.map((a) => ({ id: a.id as string })), ...NPC_SHEETS].forEach((a) => {
     const key = `avatar-${a.id}`
     const rows: Array<[string, number]> = [
       ["down", 0],

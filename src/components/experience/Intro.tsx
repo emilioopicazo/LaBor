@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { INTRO_AUTO_MS, INTRO_RETURN_MS, INTRO_SEEN_KEY, LOCATION } from "../../config/world"
 import { PLAN } from "../../data/plan.generated"
-import { CONTACT, whatsappLink } from "../../data/spaces"
+import { CONTACT, getSpace, whatsappLink } from "../../data/spaces"
 
 interface IntroProps {
   /** sprites precargados */
@@ -79,6 +79,12 @@ export function Intro({ ready, opening, hidden = false, onDone }: IntroProps) {
     return { x: Number(X(cx)), y: Number(Y(cy)) }
   }
   const shortLabel = (label: string) => label.replace("PABELLÓN ", "P").replace("PRÓXIMAMENTE", "")
+  // estado comercial de cada huella (spaces.ts): disponible · reservado · por abrir
+  const statusOf = (id: string) => {
+    const sp = getSpace(id)
+    return sp?.type === "available" ? sp.status : null
+  }
+  const metaOf = (id: string) => (statusOf(id) === "reserved" ? "RESERVADO" : statusOf(id) === "opening-soon" ? "POR ABRIR" : null)
 
   return (
     <div
@@ -109,7 +115,7 @@ export function Intro({ ready, opening, hidden = false, onDone }: IntroProps) {
           {PLAN.buildings.map((b, i) => (
             <polygon
               key={b.id}
-              className={`plan__building${b.interior ? " is-open" : ""}${b.construction ? " is-site" : ""}${!b.enterable ? " is-soon" : ""}`}
+              className={`plan__building${statusOf(b.id) === "available" ? " is-open" : ""}${statusOf(b.id) === "reserved" ? " is-site" : ""}${!b.enterable ? " is-soon" : ""}`}
               points={pts(b.poly)}
               style={{ animationDelay: `${160 + i * 70}ms` }}
             />
@@ -122,11 +128,11 @@ export function Intro({ ready, opening, hidden = false, onDone }: IntroProps) {
             const label = shortLabel(b.label)
             if (!label) return null
             return (
-              <text key={`${b.id}-t`} className={`plan__label${b.construction ? " is-site" : ""}`} x={c.x} y={c.y + 3} style={{ animationDelay: `${900 + i * 90}ms` }}>
+              <text key={`${b.id}-t`} className={`plan__label${statusOf(b.id) === "reserved" ? " is-site" : ""}`} x={c.x} y={c.y + 3} style={{ animationDelay: `${900 + i * 90}ms` }}>
                 {label}
-                {b.construction && (
-                  <tspan x={c.x} dy="11" className="plan__label-meta">
-                    EN OBRA
+                {metaOf(b.id) && (
+                  <tspan x={c.x} dy="11" className={`plan__label-meta${statusOf(b.id) === "opening-soon" ? " is-muted" : ""}`}>
+                    {metaOf(b.id)}
                   </tspan>
                 )}
               </text>

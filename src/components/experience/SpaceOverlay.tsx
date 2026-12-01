@@ -33,7 +33,7 @@ function CtaLink({ href, label, primary = false }: { href: string; label: string
  */
 function LeadPanel({ space }: { space: WorkshopSpace }) {
   const reserved = space.status === "reserved"
-  const soon = space.status === "coming-soon"
+  const soon = space.status === "opening-soon"
   const locked = reserved || soon
   const [use, setUse] = useState<UseOption | null>(null)
   const others = AVAILABLE.filter((s) => s.status === "available" && s.id !== space.id)
@@ -73,10 +73,7 @@ function LeadPanel({ space }: { space: WorkshopSpace }) {
       </div>
       <div className="overlay__cta-row lead__ctas lead__ctas--more">
         {soon ? (
-          <>
-            <CtaLink href={visitLink(space)} label="AGENDAR VISITA A LA OBRA" />
-            {others.length > 0 && <CtaLink href={infoLink()} label={`VER ${others.length} DISPONIBLES HOY`} />}
-          </>
+          others.length > 0 && <CtaLink href={infoLink()} label={`VER ${others.length} ESPACIOS DISPONIBLES`} />
         ) : reserved ? (
           <>
             <CtaLink href={visitLink(space)} label="AGENDAR VISITA" />
@@ -163,17 +160,19 @@ export function SpaceOverlay({ space, onClose, onNavigate, onEnterScene, onTrave
   const subtitleLines = space.subtitle?.split(" / ") ?? []
   const commercial = space.type === "available"
   const reserved = space.status === "reserved"
-  const soon = space.status === "coming-soon"
-  // escasez real por familia: pabellones (disponibles / reservados / en obra) y naves
+  const soon = space.status === "opening-soon"
+  // escasez real por familia: pabellones (disponibles / reservados / por abrir) y naves
   const pabs = AVAILABLE.filter((s) => s.id.startsWith("pabellon"))
   const pabsOpen = pabs.filter((s) => s.status === "available").length
   const pabsReserved = pabs.filter((s) => s.status === "reserved").length
-  const pabsSoon = pabs.filter((s) => s.status === "coming-soon").length
+  const pabsSoon = pabs.filter((s) => s.status === "opening-soon").length
   const navesOpen = AVAILABLE.filter((s) => s.id.startsWith("nave") && s.status === "available").length
-  const pabsTail = [pabsReserved ? `${pabsReserved} RESERVADO${pabsReserved > 1 ? "S" : ""}` : "", pabsSoon ? `${pabsSoon} EN OBRA` : ""].filter(Boolean).join(" · ")
+  const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
+  const pabsLead = `${plural(pabsOpen, "QUEDA", "QUEDAN")} ${pabsOpen} ${plural(pabsOpen, "PABELLÓN DISPONIBLE", "PABELLONES DISPONIBLES")}`
+  const pabsTail = [pabsReserved ? `${pabsReserved} ${plural(pabsReserved, "RESERVADO", "RESERVADOS")}` : "", pabsSoon ? `${pabsSoon} POR ABRIR` : ""].filter(Boolean).join(" · ")
   const scarcity = space.id.startsWith("nave")
-    ? `QUEDAN ${navesOpen} MÓDULOS DE NAVE · ${pabsOpen} PABELLONES DISPONIBLES`
-    : `QUEDAN ${pabsOpen} PABELLONES DE ${pabs.length}${pabsTail ? ` · ${pabsTail}` : ""}`
+    ? `${plural(navesOpen, "QUEDA", "QUEDAN")} ${navesOpen} ${plural(navesOpen, "MÓDULO", "MÓDULOS")} DE NAVE · ${pabsOpen} ${plural(pabsOpen, "PABELLÓN DISPONIBLE", "PABELLONES DISPONIBLES")}`
+    : `${pabsLead}${pabsTail ? ` · ${pabsTail}` : ""}`
 
   const renderCta = (cta: SpaceCta, primary: boolean) => {
     const cls = `overlay__cta${primary ? " overlay__cta--primary" : ""}`
@@ -239,7 +238,7 @@ export function SpaceOverlay({ space, onClose, onNavigate, onEnterScene, onTrave
         {commercial && (
           <>
             <p key={space.id} className={`overlay__status${reserved ? " overlay__status--reserved" : soon ? " overlay__status--soon" : " overlay__status--open"}`}>
-              {reserved ? "RESERVADO · LISTA DE ESPERA" : soon ? `EN OBRA · ${OPENING_LABEL}` : "ESPACIO DISPONIBLE"}
+              {reserved ? "RESERVADO · LISTA DE ESPERA" : soon ? OPENING_LABEL : "ESPACIO DISPONIBLE"}
             </p>
             <p className="overlay__scarcity">{scarcity}</p>
           </>
@@ -247,7 +246,7 @@ export function SpaceOverlay({ space, onClose, onNavigate, onEnterScene, onTrave
 
         {space.description && <p className="overlay__description">{space.description}</p>}
 
-        {space.details && (
+        {space.details && space.details.length > 0 && (
           <ul className="overlay__details">
             {space.details.map((d) => (
               <li key={d}>{d}</li>

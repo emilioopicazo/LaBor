@@ -1,0 +1,230 @@
+// ============================================================
+// LA BOR — prueba de humo de extremo a extremo (Playwright).
+// Vive en el repo para sobrevivir a reinicios del contenedor.
+//   npm run build && npx vite preview --port 4173 &
+//   node tests/smoke.mjs [ANCHOxALTO]      (default 390x844)
+// Variables: LABOR_URL (default http://localhost:4173), LABOR_SHOTS (carpeta de capturas, opcional)
+// ============================================================
+import { createRequire } from "node:module"
+import fs from "node:fs"
+const { chromium } = createRequire(import.meta.url)("playwright")
+
+const URL = process.env.LABOR_URL ?? "http://localhost:4173"
+const SHOTS = process.env.LABOR_SHOTS ?? ""
+const [vp = "390x844"] = process.argv.slice(2)
+const [W, H] = vp.split("x").map(Number)
+const M = 48
+const GL = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
+const PROFILE = { version: 1, avatarId: "creativa", completed: {}, seenControls: true, visited: [] }
+
+const browser = await chromium.launch({ executablePath: process.env.LABOR_CHROMIUM ?? "/opt/pw-browsers/chromium", args: GL })
+const results = []
+const check = (name, ok, info = "") => { results.push({ name, ok: !!ok, info }); console.log(`${ok ? "PASS" : "FAIL"} ${name}${info ? " — " + info : ""}`) }
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true })
+
+async function open({ seen = true, clock = null } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, timezoneId: "America/Cancun", locale: "es-MX" })
+  const page = await ctx.newPage()
+  const errors = []
+  page.on("pageerror", (e) => errors.push(e.message))
+  page.on("console", (m) => m.type() === "error" && errors.push("console: " + m.text().slice(0, 200)))
+  if (clock) await page.clock.setFixedTime(new Date(clock))
+  if (seen) await page.addInitScript((p) => { localStorage.setItem("labor.profile.v1", JSON.stringify(p)); localStorage.setItem("labor.intro.v2", "1") }, PROFILE)
+  await page.goto(URL + "/", { waitUntil: "domcontentloaded" })
+  const api = {
+    page, ctx, errors,
+    waitFor: async (fn, timeout = 12000, step = 100) => { const t0 = Date.now(); while (Date.now() - t0 < timeout) { if (await fn()) return true; await page.waitForTimeout(step) } return false },
+    state: () => page.evaluate(() => window.__LABOR__?.getState() ?? null),
+    canStand: (x, y) => page.evaluate(([x, y]) => window.__LABOR__.canStand(x, y), [x, y]),
+    teleport: async (x, y, wait = 700) => { await page.evaluate(([x, y]) => window.__LABOR__.game.scene.getScene("overworld").teleport(x, y), [x, y]); await page.waitForTimeout(wait) },
+    goTo: (id) => page.evaluate((id) => window.__LABOR__.game.scene.getScene("overworld").goTo(id), id),
+    tap: async (sel) => { const loc = page.locator(sel).first(); await loc.scrollIntoViewIfNeeded(); const b = await loc.boundingBox({ timeout: 5000 }); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2) },
+    shot: async (name) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-${vp}.png` }) },
+    sheet: async () => { await api.waitFor(() => page.locator(".overlay__panel").isVisible(), 20000); await page.waitForTimeout(600); return (await page.locator(".overlay__panel").textContent()) ?? "" },
+    closeSheet: async () => { await api.tap(".overlay__close"); await page.waitForTimeout(450) },
+    enter: async () => { await page.waitForTimeout(700); await page.mouse.click(60, 120); await api.waitFor(() => page.locator(".hud").isVisible(), 25000); await api.waitFor(async () => (await api.state()) !== null, 10000); await page.waitForTimeout(1400) },
+  }
+  return api
+}
+
+// ---------- 1 · intro (primera visita) ----------
+{
+  const t = await open({ seen: false })
+  await t.page.waitForTimeout(2400)
+  const plan = (await t.page.locator(".plan").textContent()) ?? ""
+  check("intro: plano y sin precios/fechas/obra", (await t.page.locator(".plan__svg").count()) === 1 && !/\$|NOV|EN OBRA/i.test(plan))
+  check("intro: estados en el plano (2 por abrir, 1 reservado)", (plan.match(/POR ABRIR/g) || []).length === 2 && (plan.match(/RESERVADO/g) || []).length === 1, plan.replace(/\s+/g, " ").slice(0, 160))
+  await t.shot("intro")
+  await t.page.locator(".plan__enter").click()
+  check("selector tras ENTRAR", await t.waitFor(() => t.page.locator(".selector").isVisible(), 8000))
+  await t.tap(".selector__confirm")
+  check("HUD visible (primera visita)", await t.waitFor(() => t.page.locator(".hud").isVisible(), 25000))
+  check("sin errores JS (primera visita)", t.errors.length === 0, t.errors.join(" | "))
+  await t.ctx.close()
+}
+
+// ---------- 2 · mundo ----------
+const t = await open()
+await t.enter()
+let st = await t.state()
+check("carga sin errores", t.errors.length === 0, t.errors.join(" | "))
+check("sin balizas", st.beacons.length === 0)
+const ids = st.interactables.map((i) => i.id)
+check("interiores sin botón de puerta; cerrados con puerta", !ids.includes("pabellon-02-door") && !ids.includes("pabellon-04-door") && ids.includes("pabellon-01-door") && ids.includes("pabellon-03-door"), ids.join(","))
+check("techos de interiores registrados", ["pabellon-04", "pabellon-02", "nave"].every((k) => st.roofs.some((r) => r.key === k && r.alpha === 1)) && !st.roofs.some((r) => r.key === "pabellon-03"), JSON.stringify(st.roofs))
+check("sin obra ni albañiles", st.npcs.length === 0 && st.workers === undefined, JSON.stringify(st.npcs))
+await t.shot("ingreso")
+
+// geometría
+check("P02 y P04 se pisan por dentro", (await t.canStand(28 * M, 14.8 * M)) && (await t.canStand(8.5 * M, 8.4 * M)))
+check("P03 cerrado (por abrir)", !(await t.canStand(31.4 * M, 21.5 * M)) && !(await t.canStand(28.6 * M, 19 * M)))
+check("P01 y CONTRASTE cerrados", !(await t.canStand(28 * M, 8 * M)) && !(await t.canStand(14.5 * M, 8 * M)))
+check("calle caminable y con límite", (await t.canStand(37 * M, 20 * M)) && !(await t.canStand(40 * M, 20 * M)))
+check("muro este de P02 cerrado", !(await t.canStand(34.9 * M, 14.8 * M)))
+check("nave abierta al patio en todo el frente", (await t.canStand(8.5 * M, 29.9 * M)) && (await t.canStand(13 * M, 29.9 * M)) && (await t.canStand(24 * M, 29.9 * M)) && (await t.canStand(30 * M, 29.9 * M)))
+check("nave: muro sur bloquea", !(await t.canStand(20 * M, 42.09 * M)))
+
+// zoom
+const z0 = st.camera.userZoom
+await t.tap(".zoom__button >> nth=0"); await t.page.waitForTimeout(400)
+st = await t.state()
+check("zoom + acerca", st.camera.userZoom > z0, `${z0} → ${st.camera.userZoom}`)
+await t.tap(".zoom__button >> nth=1"); await t.page.waitForTimeout(250); await t.tap(".zoom__button >> nth=1"); await t.page.waitForTimeout(400)
+st = await t.state()
+const saved = await t.page.evaluate(() => JSON.parse(localStorage.getItem("labor.profile.v1")).zoom)
+check("zoom − aleja y se guarda", st.camera.userZoom < 1 && Math.abs(saved - st.camera.userZoom) < 0.001, `${st.camera.userZoom}`)
+await t.shot("zoom-alejado")
+await t.tap(".zoom__button >> nth=0"); await t.page.waitForTimeout(400)
+
+// P02 disponible
+await t.teleport(28 * M, 14.8 * M, 1000)
+st = await t.state()
+check("P02: dentro y techo transparente", st.inside.spaceId === "pabellon-02" && (st.roofs.find((r) => r.key === "pabellon-02")?.alpha ?? 1) < 0.12, JSON.stringify(st.inside))
+check("sin aviso al entrar", (await t.page.locator(".toast").count()) === 0)
+await t.shot("p02-dentro")
+await t.goTo("pabellon-02-info")
+let txt = await t.sheet()
+check("ficha P02: disponible, ME INTERESA, sin precio", txt.includes("ESPACIO DISPONIBLE") && txt.includes("ME INTERESA") && !txt.includes("$") && !/BAÑO|SUBDIVISI|SALIDA PROPIA/i.test(txt))
+check("ficha P02: escasez real", txt.includes("QUEDA 1 PABELLÓN DISPONIBLE · 1 RESERVADO · 2 POR ABRIR"), txt.replace(/\s+/g, " ").slice(0, 200))
+await t.shot("ficha-p02")
+await t.closeSheet()
+
+// P04 reservado (se recorre)
+await t.teleport(8.5 * M, 8.4 * M, 1000)
+st = await t.state()
+check("P04: se entra y el techo se abre", st.inside.spaceId === "pabellon-04" && (st.roofs.find((r) => r.key === "pabellon-04")?.alpha ?? 1) < 0.12)
+await t.goTo("pabellon-04-info")
+txt = await t.sheet()
+check("ficha P04: reservado + lista de espera", txt.includes("RESERVADO · LISTA DE ESPERA") && txt.includes("AVISARME SI SE LIBERA") && !txt.includes("ME INTERESA") && !txt.includes("$"))
+await t.shot("ficha-p04")
+await t.closeSheet()
+
+// P01 y P03 por abrir
+for (const id of ["pabellon-01", "pabellon-03"]) {
+  await t.teleport(20 * M, 20 * M, 300)
+  await t.goTo(`${id}-door`)
+  txt = await t.sheet()
+  check(`ficha ${id}: próxima apertura, sin obra/fecha/precio`, txt.includes("PRÓXIMA APERTURA") && txt.includes("AVISARME CUANDO ABRA") && !txt.includes("ME INTERESA") && !/EN OBRA|NOVIEMBRE|\$/.test(txt), txt.replace(/\s+/g, " ").slice(0, 160))
+  if (id === "pabellon-01") await t.shot("ficha-p01")
+  await t.closeSheet()
+}
+
+// nave + carpa
+await t.teleport(970, 1727, 1000)
+st = await t.state()
+check("nave 02: bajo la carpa, doble techo transparente", st.inside.spaceId === "nave-02" && st.inside.underTent && (st.roofs.find((r) => r.key === "nave")?.alpha ?? 1) < 0.12 && st.tentAlpha < 0.2)
+await t.shot("nave-carpa")
+
+// ---------- 3 · Juan ----------
+await t.teleport(20 * M, 20 * M, 300)
+st = await t.state()
+check("Juan existe y no habla de lejos", !!st.juan && st.juan.talking === false && ids.includes("juan"), JSON.stringify(st.juan))
+const j0 = st.juan
+await t.page.waitForTimeout(2600)
+st = await t.state()
+check("Juan camina su ronda", Math.hypot(st.juan.x - j0.x, st.juan.y - j0.y) > 20, `${j0.x},${j0.y} → ${st.juan.x},${st.juan.y}`)
+await t.teleport(st.juan.x + 62, st.juan.y + 14, 700)
+st = await t.state()
+const line1 = st.juan.line
+check("Juan se detiene y habla al acercarte", st.juan.talking && st.juan.bubbleAlpha === 1 && line1.length > 8, JSON.stringify(st.juan))
+const jx = st.juan.x
+await t.page.waitForTimeout(900)
+st = await t.state()
+check("Juan se queda quieto mientras platica", st.juan.x === jx && st.current?.id === "juan", JSON.stringify(st.current))
+check("botón HABLAR junto a Juan", ((await t.page.locator(".action__button").textContent()) ?? "").includes("HABLAR"))
+await t.shot("juan-patio")
+await t.tap(".action__button")
+txt = await t.sheet()
+const wa = await t.page.locator(".overlay__panel a.overlay__cta--wa").getAttribute("href")
+check("ficha de Juan: carácter + WhatsApp de MANNNO", txt.includes("JUAN") && txt.includes("MANNNO") && txt.includes("todo lo resuelve") && (await t.page.locator(".person__quote").count()) === 1 && wa.includes("wa.me/523312663462") && decodeURIComponent(wa).includes("Juan") && !txt.includes("$"), wa)
+await t.shot("ficha-juan")
+await t.closeSheet()
+await t.teleport(20 * M, 20 * M, 900)
+st = await t.state()
+check("Juan sigue su ronda cuando te vas", st.juan.talking === false && st.juan.bubbleAlpha === 0)
+await t.teleport(st.juan.x + 62, st.juan.y + 14, 700)
+st = await t.state()
+check("Juan dice otra frase la siguiente vez", st.juan.talking && st.juan.line !== line1, `${line1} → ${st.juan.line}`)
+
+// ---------- 4 · controles ----------
+await t.teleport(30 * M, 27 * M)
+st = await t.state()
+const before = { ...st.player }
+await t.page.touchscreen.tap(W * 0.25, H * 0.62)
+await t.page.waitForTimeout(1200)
+st = await t.state()
+check("tap-to-walk en la mitad izquierda", Math.hypot(st.player.x - before.x, st.player.y - before.y) > 20)
+const zb = st.camera.userZoom
+await t.page.evaluate(({ W, H }) => {
+  const canvas = document.querySelector("canvas")
+  const mk = (id, x, y) => new Touch({ identifier: id, target: canvas, clientX: x, clientY: y, pageX: x, pageY: y, radiusX: 2, radiusY: 2, force: 1 })
+  const fire = (type, touches) => canvas.dispatchEvent(new TouchEvent(type, { touches, targetTouches: touches, changedTouches: touches, bubbles: true, cancelable: true }))
+  const cx = W * 0.7, cy = H * 0.5
+  fire("touchstart", [mk(11, cx - 40, cy), mk(12, cx + 40, cy)])
+  return new Promise((res) => { let k = 0; const iv = setInterval(() => { k++; const d = 40 + k * 12; fire("touchmove", [mk(11, cx - d, cy), mk(12, cx + d, cy)]); if (k >= 8) { clearInterval(iv); fire("touchend", []); res(true) } }, 30) })
+}, { W, H })
+await t.page.waitForTimeout(500)
+st = await t.state()
+check("pellizco acerca", st.camera.userZoom > zb + 0.1, `${zb} → ${st.camera.userZoom}`)
+
+// ---------- 5 · menú ----------
+await t.tap(".hud__menu-button"); await t.waitFor(() => t.page.locator(".menu__panel").isVisible(), 3000); await t.page.waitForTimeout(600)
+txt = (await t.page.locator(".menu__panel").textContent()) ?? ""
+check("menú: estados y sin precios", txt.includes("ESPACIOS") && txt.includes("80 M² · DISPONIBLE") && txt.includes("42 M² · RESERVADO") && (txt.match(/PRÓXIMA APERTURA/g) || []).length === 2 && !/\$|EN OBRA|NOV/.test(txt), txt.slice(0, 260))
+await t.shot("menu")
+await t.tap(".menu__close"); await t.page.waitForTimeout(300)
+check("sin errores JS al final del recorrido", t.errors.length === 0, t.errors.join(" | "))
+await t.ctx.close()
+
+// ---------- 6 · ciclo de vida del evento (reloj fijo) ----------
+{
+  const a = await open({ clock: "2026-09-18T12:00:00-05:00" }); await a.enter()
+  let s = await a.state()
+  check("antes del bazar: montaje + '!' en el letrero", s.bazaar.stage === "setup" && s.notices.includes("eventos-board") && s.npcs.length === 2 && !!s.juan, JSON.stringify({ stage: s.bazaar.stage, notices: s.notices, npcs: s.npcs.length }))
+  await a.ctx.close()
+  const b = await open({ clock: "2026-09-20T18:00:00-05:00" }); await b.enter()
+  s = await b.state()
+  check("día del bazar: montado con 8 puestos", s.bazaar.stage === "mounted" && s.bazaar.stalls.length === 8 && s.npcs.length === 3, JSON.stringify({ stage: s.bazaar.stage, stalls: s.bazaar.stalls.length, npcs: s.npcs.length }))
+  await b.ctx.close()
+  const c = await open(); await c.enter()
+  s = await c.state()
+  check("hoy: sin bazar ni '!'", s.bazaar.stage === "none" && s.notices.length === 0)
+  await c.ctx.close()
+}
+
+// ---------- 7 · visitante que regresa y /acerca/ ----------
+{
+  const r = await open()
+  const t0 = Date.now()
+  await r.waitFor(() => r.page.locator(".hud").isVisible(), 15000)
+  check("regreso: entra solo en < 8 s", Date.now() - t0 < 8000, `${Date.now() - t0} ms`)
+  await r.page.goto(URL + "/acerca/", { waitUntil: "load" })
+  const body = (await r.page.locator("body").innerText()) ?? ""
+  check("/acerca/: estados, Juan y sin precios", (body.match(/PRÓXIMA APERTURA/g) || []).length === 2 && body.includes("RESERVADO") && body.includes("Juan") && !/\$\s?\d|EN OBRA|noviembre/i.test(body))
+  await r.ctx.close()
+}
+
+const fails = results.filter((r) => !r.ok)
+console.log(`\n${results.length - fails.length}/${results.length} OK`)
+await browser.close()
+process.exit(fails.length ? 1 : 0)

@@ -1,4 +1,4 @@
-import { AVAILABLE, CONTACT, RESIDENTS, mailLink, whatsappLink } from "../../data/spaces"
+import { AVAILABLE, CONTACT, OPENING_LABEL, RESIDENTS, mailLink, whatsappLink } from "../../data/spaces"
 import { eventArchiveLabel, eventShortLabel, lastEvent, nextEvent } from "../../data/events"
 import { mapsLink } from "../../data/leads"
 import { PIEZA_CENTRAL } from "../../data/missions"
@@ -35,7 +35,7 @@ export function FastMenu({ open, setOpen, onTravel, onDirect, onChangeAvatar }: 
   const ev = nextEvent()
   const past = ev ? null : lastEvent()
 
-  const Item = ({ id, label, meta, direct, reserved }: { id: string; label: string; meta?: string; direct?: boolean; reserved?: boolean }) => {
+  const Item = ({ id, label, meta, direct, reserved, muted }: { id: string; label: string; meta?: string; direct?: boolean; reserved?: boolean; muted?: boolean }) => {
     const visited = prof.visited.includes(id)
     return (
       <li>
@@ -48,7 +48,7 @@ export function FastMenu({ open, setOpen, onTravel, onDirect, onChangeAvatar }: 
             )}
             {label}
           </span>
-          {meta && <span className={`menu__item-meta${reserved ? " menu__item-meta--reserved" : ""}`}>{meta}</span>}
+          {meta && <span className={`menu__item-meta${reserved ? " menu__item-meta--reserved" : ""}${muted ? " menu__item-meta--muted" : ""}`}>{meta}</span>}
         </button>
       </li>
     )
@@ -98,11 +98,11 @@ export function FastMenu({ open, setOpen, onTravel, onDirect, onChangeAvatar }: 
               </>
             )}
 
-            <p className="menu__section">ESPACIOS DISPONIBLES</p>
+            <p className="menu__section">ESPACIOS</p>
             <ul className="menu__list">
               {AVAILABLE.map((s) => {
-                const meta = s.status === "reserved" ? `${s.areaM2} M² · RESERVADO` : s.status === "coming-soon" ? `${s.areaM2} M² · EN OBRA` : `${s.areaM2} M²`
-                return <Item key={s.id} id={s.id} label={s.name} meta={meta} reserved={s.status !== "available"} />
+                const meta = s.status === "reserved" ? `${s.areaM2} M² · RESERVADO` : s.status === "opening-soon" ? OPENING_LABEL : `${s.areaM2} M² · DISPONIBLE`
+                return <Item key={s.id} id={s.id} label={s.name} meta={meta} reserved={s.status === "reserved"} muted={s.status === "opening-soon"} />
               })}
             </ul>
 

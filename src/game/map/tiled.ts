@@ -36,8 +36,6 @@ export interface BuildingDef {
   enterable: boolean
   /** se entra sin cambiar de escena: huella caminable, techo transparente al entrar */
   interior: boolean
-  /** en obra: bloquea y hay albañiles trabajando afuera */
-  construction: boolean
   /** varias huellas bajo un mismo techo (la nave) */
   group: string
   /** altura visual (m) para fachadas / perspectiva */
@@ -100,7 +98,10 @@ export interface OverworldMap {
   spawns: SpawnDef[]
   pois: PoiDef[]
   obstacles: Circle[]
+  /** muros de los interiores (bloquean y se dibujan) */
   obstacleRects: Rect[]
+  /** huellas de edificios cerrados dentro del área caminable (bloquean, no se dibujan como muro) */
+  solidRects: Rect[]
   props: PropDef[]
   depthAnchors: DepthAnchor[]
   reference: { image: string; opacity: number } | null
@@ -204,7 +205,6 @@ export function parseTiledMap(json: TiledMapJson): OverworldMap {
       label: str(p, "label", ""),
       enterable: bool(p, "enterable", true),
       interior: bool(p, "interior", false),
-      construction: bool(p, "construction", false),
       group: str(p, "group", ""),
       heightM: num(p, "heightM", 3.5),
       points,
@@ -249,11 +249,14 @@ export function parseTiledMap(json: TiledMapJson): OverworldMap {
 
   const obstacles: Circle[] = []
   const obstacleRects: Rect[] = []
+  const solidRects: Rect[] = []
   objs("OBSTACLES").forEach((o) => {
     if (o.ellipse) {
       obstacles.push({ id: o.name, x: o.x + o.width / 2, y: o.y + o.height / 2, r: Math.max(o.width, o.height) / 2 })
     } else if (o.polygon) {
       obstacleRects.push(boundsOf(polygonPoints(o)))
+    } else if (bool(props(o.properties), "solid", false)) {
+      solidRects.push({ x: o.x, y: o.y, width: o.width, height: o.height })
     } else {
       obstacleRects.push({ x: o.x, y: o.y, width: o.width, height: o.height })
     }
@@ -298,6 +301,7 @@ export function parseTiledMap(json: TiledMapJson): OverworldMap {
     pois,
     obstacles,
     obstacleRects,
+    solidRects,
     props: propsOut,
     depthAnchors,
     reference,

@@ -69,3 +69,13 @@
 - **Menos señalética**: las balizas (rombos / palomitas) y los textos extra en
   techos e interiores confundían y amontonaban. Minimal: nombre + estado en el
   techo, interior liso, se entra caminando sin botón.
+- **Las pruebas viven en el repo** (`tests/smoke.mjs`): el scratchpad y
+  `node_modules` se pierden cuando el contenedor se reinicia entre sesiones; dos
+  veces se perdieron las suites. Playwright global se importa con
+  `createRequire(import.meta.url)("playwright")` (el `import` ESM no lo resuelve).
+- **Un edificio cerrado dentro del polígono caminable** no se puede recortar sin
+  hueco: se bloquea con un rectángulo `solid` en OBSTACLES (P03). El parser lo
+  separa de los muros para que no se dibuje como muro.
+- **Cambiar el estado de un espacio toca**: `spaces.ts`, el generador del mapa
+  (`interior` / `solid` + muros + POI INFO), JSON-LD de `index.html`, y la tabla,
+  el párrafo y el FAQ de `/acerca/`. La prueba de humo verifica los cuatro.

@@ -5,7 +5,6 @@ export interface PlanBuilding {
   label: string
   poly: Array<[number, number]>
   interior: boolean
-  construction: boolean
   group: string
   enterable: boolean
 }
@@ -73,7 +72,6 @@ export const PLAN = {
         ]
       ],
       "interior": false,
-      "construction": false,
       "group": "",
       "enterable": true
     },
@@ -99,7 +97,6 @@ export const PLAN = {
         ]
       ],
       "interior": false,
-      "construction": false,
       "group": "",
       "enterable": true
     },
@@ -125,7 +122,6 @@ export const PLAN = {
         ]
       ],
       "interior": false,
-      "construction": false,
       "group": "",
       "enterable": false
     },
@@ -151,7 +147,6 @@ export const PLAN = {
         ]
       ],
       "interior": true,
-      "construction": false,
       "group": "",
       "enterable": true
     },
@@ -177,7 +172,6 @@ export const PLAN = {
         ]
       ],
       "interior": false,
-      "construction": false,
       "group": "",
       "enterable": true
     },
@@ -203,7 +197,6 @@ export const PLAN = {
         ]
       ],
       "interior": false,
-      "construction": true,
       "group": "",
       "enterable": true
     },
@@ -229,7 +222,6 @@ export const PLAN = {
         ]
       ],
       "interior": true,
-      "construction": false,
       "group": "",
       "enterable": true
     },
@@ -254,8 +246,7 @@ export const PLAN = {
           24.8
         ]
       ],
-      "interior": true,
-      "construction": false,
+      "interior": false,
       "group": "",
       "enterable": true
     },
@@ -281,7 +272,6 @@ export const PLAN = {
         ]
       ],
       "interior": true,
-      "construction": false,
       "group": "nave",
       "enterable": true
     },
@@ -307,7 +297,6 @@ export const PLAN = {
         ]
       ],
       "interior": true,
-      "construction": false,
       "group": "nave",
       "enterable": true
     },
@@ -333,7 +322,6 @@ export const PLAN = {
         ]
       ],
       "interior": true,
-      "construction": false,
       "group": "nave",
       "enterable": true
     }

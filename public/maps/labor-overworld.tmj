@@ -160,11 +160,6 @@
               "value": false
             },
             {
-              "name": "construction",
-              "type": "bool",
-              "value": false
-            },
-            {
               "name": "group",
               "type": "string",
               "value": ""
@@ -222,11 +217,6 @@
             },
             {
               "name": "interior",
-              "type": "bool",
-              "value": false
-            },
-            {
-              "name": "construction",
               "type": "bool",
               "value": false
             },
@@ -292,11 +282,6 @@
               "value": false
             },
             {
-              "name": "construction",
-              "type": "bool",
-              "value": false
-            },
-            {
               "name": "group",
               "type": "string",
               "value": ""
@@ -340,11 +325,6 @@
               "value": true
             },
             {
-              "name": "construction",
-              "type": "bool",
-              "value": false
-            },
-            {
               "name": "group",
               "type": "string",
               "value": ""
@@ -384,11 +364,6 @@
             },
             {
               "name": "interior",
-              "type": "bool",
-              "value": false
-            },
-            {
-              "name": "construction",
               "type": "bool",
               "value": false
             },
@@ -436,11 +411,6 @@
               "value": false
             },
             {
-              "name": "construction",
-              "type": "bool",
-              "value": true
-            },
-            {
               "name": "group",
               "type": "string",
               "value": ""
@@ -484,11 +454,6 @@
               "value": true
             },
             {
-              "name": "construction",
-              "type": "bool",
-              "value": false
-            },
-            {
               "name": "group",
               "type": "string",
               "value": ""
@@ -528,11 +493,6 @@
             },
             {
               "name": "interior",
-              "type": "bool",
-              "value": true
-            },
-            {
-              "name": "construction",
               "type": "bool",
               "value": false
             },
@@ -580,11 +540,6 @@
               "value": true
             },
             {
-              "name": "construction",
-              "type": "bool",
-              "value": false
-            },
-            {
               "name": "group",
               "type": "string",
               "value": "nave"
@@ -628,11 +583,6 @@
               "value": true
             },
             {
-              "name": "construction",
-              "type": "bool",
-              "value": false
-            },
-            {
               "name": "group",
               "type": "string",
               "value": "nave"
@@ -674,11 +624,6 @@
               "name": "interior",
               "type": "bool",
               "value": true
-            },
-            {
-              "name": "construction",
-              "type": "bool",
-              "value": false
             },
             {
               "name": "group",
@@ -780,7 +725,7 @@
             {
               "name": "note",
               "type": "string",
-              "value": "Patio + pasillo del árbol + interiores (P04, P02, P03, nave) + Calle 12 Sur."
+              "value": "Patio + pasillo del árbol + interiores (P04, P02, nave) + Calle 12 Sur."
             }
           ]
         }
@@ -1457,50 +1402,6 @@
         },
         {
           "id": 35,
-          "name": "pabellon-03-info",
-          "type": "poi",
-          "x": 1507.2,
-          "y": 1032,
-          "width": 0,
-          "height": 0,
-          "rotation": 0,
-          "visible": true,
-          "point": true,
-          "properties": [
-            {
-              "name": "id",
-              "type": "string",
-              "value": "pabellon-03-info"
-            },
-            {
-              "name": "action",
-              "type": "string",
-              "value": "INFO"
-            },
-            {
-              "name": "missionRole",
-              "type": "string",
-              "value": ""
-            },
-            {
-              "name": "radius",
-              "type": "float",
-              "value": 76.8
-            },
-            {
-              "name": "label",
-              "type": "string",
-              "value": "PABELLÓN 03"
-            },
-            {
-              "name": "spaceId",
-              "type": "string",
-              "value": "pabellon-03"
-            }
-          ]
-        },
-        {
-          "id": 36,
           "name": "nave-03-info",
           "type": "poi",
           "x": 547.2,
@@ -1544,7 +1445,7 @@
           ]
         },
         {
-          "id": 37,
+          "id": 36,
           "name": "nave-02-info",
           "type": "poi",
           "x": 969.6,
@@ -1588,7 +1489,7 @@
           ]
         },
         {
-          "id": 38,
+          "id": 37,
           "name": "nave-01-info",
           "type": "poi",
           "x": 1440,
@@ -1644,7 +1545,7 @@
       "draworder": "topdown",
       "objects": [
         {
-          "id": 39,
+          "id": 38,
           "name": "tree-main-trunk",
           "type": "obstacle",
           "x": 900,
@@ -1657,7 +1558,7 @@
           "properties": []
         },
         {
-          "id": 40,
+          "id": 39,
           "name": "pieza-pedestal",
           "type": "obstacle",
           "x": 626.4,
@@ -1670,7 +1571,7 @@
           "properties": []
         },
         {
-          "id": 41,
+          "id": 40,
           "name": "eventos-board",
           "type": "obstacle",
           "x": 950.4,
@@ -1683,7 +1584,7 @@
           "properties": []
         },
         {
-          "id": 42,
+          "id": 41,
           "name": "info-totem",
           "type": "obstacle",
           "x": 1449.6,
@@ -1696,7 +1597,7 @@
           "properties": []
         },
         {
-          "id": 43,
+          "id": 42,
           "name": "wood-stack",
           "type": "obstacle",
           "x": 328.8,
@@ -1709,7 +1610,7 @@
           "properties": []
         },
         {
-          "id": 44,
+          "id": 43,
           "name": "pallets",
           "type": "obstacle",
           "x": 326.4,
@@ -1722,7 +1623,7 @@
           "properties": []
         },
         {
-          "id": 45,
+          "id": 44,
           "name": "pabellon-04-wall-n-0",
           "type": "obstacle",
           "x": 264,
@@ -1740,7 +1641,7 @@
           ]
         },
         {
-          "id": 46,
+          "id": 45,
           "name": "pabellon-04-wall-s-0",
           "type": "obstacle",
           "x": 264,
@@ -1758,7 +1659,7 @@
           ]
         },
         {
-          "id": 47,
+          "id": 46,
           "name": "pabellon-04-wall-s-1",
           "type": "obstacle",
           "x": 439.2,
@@ -1776,7 +1677,7 @@
           ]
         },
         {
-          "id": 48,
+          "id": 47,
           "name": "pabellon-04-wall-w-0",
           "type": "obstacle",
           "x": 256.8,
@@ -1794,7 +1695,7 @@
           ]
         },
         {
-          "id": 49,
+          "id": 48,
           "name": "pabellon-04-wall-e-0",
           "type": "obstacle",
           "x": 547.2,
@@ -1812,7 +1713,7 @@
           ]
         },
         {
-          "id": 50,
+          "id": 49,
           "name": "pabellon-02-wall-w-0",
           "type": "obstacle",
           "x": 1092,
@@ -1830,7 +1731,7 @@
           ]
         },
         {
-          "id": 51,
+          "id": 50,
           "name": "pabellon-02-wall-w-1",
           "type": "obstacle",
           "x": 1092,
@@ -1848,7 +1749,7 @@
           ]
         },
         {
-          "id": 52,
+          "id": 51,
           "name": "pabellon-02-wall-e-0",
           "type": "obstacle",
           "x": 1668,
@@ -1866,7 +1767,7 @@
           ]
         },
         {
-          "id": 53,
+          "id": 52,
           "name": "pabellon-02-wall-s-0",
           "type": "obstacle",
           "x": 1099.2,
@@ -1884,79 +1785,7 @@
           ]
         },
         {
-          "id": 54,
-          "name": "pabellon-03-wall-w-0",
-          "type": "obstacle",
-          "x": 1332,
-          "y": 870.24,
-          "width": 14.4,
-          "height": 130.56,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "wall",
-              "type": "bool",
-              "value": true
-            }
-          ]
-        },
-        {
-          "id": 55,
-          "name": "pabellon-03-wall-w-1",
-          "type": "obstacle",
-          "x": 1332,
-          "y": 1063.2,
-          "width": 14.4,
-          "height": 127.2,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "wall",
-              "type": "bool",
-              "value": true
-            }
-          ]
-        },
-        {
-          "id": 56,
-          "name": "pabellon-03-wall-e-0",
-          "type": "obstacle",
-          "x": 1668,
-          "y": 870.24,
-          "width": 14.4,
-          "height": 320.16,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "wall",
-              "type": "bool",
-              "value": true
-            }
-          ]
-        },
-        {
-          "id": 57,
-          "name": "pabellon-03-wall-s-0",
-          "type": "obstacle",
-          "x": 1339.2,
-          "y": 1183.2,
-          "width": 336,
-          "height": 14.4,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "wall",
-              "type": "bool",
-              "value": true
-            }
-          ]
-        },
-        {
-          "id": 58,
+          "id": 53,
           "name": "nave-wall-s-0",
           "type": "obstacle",
           "x": 360,
@@ -1974,7 +1803,7 @@
           ]
         },
         {
-          "id": 59,
+          "id": 54,
           "name": "nave-wall-w-0",
           "type": "obstacle",
           "x": 352.8,
@@ -1992,7 +1821,7 @@
           ]
         },
         {
-          "id": 60,
+          "id": 55,
           "name": "nave-wall-e-0",
           "type": "obstacle",
           "x": 1668,
@@ -2004,6 +1833,24 @@
           "properties": [
             {
               "name": "wall",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 56,
+          "name": "pabellon-03-solid",
+          "type": "obstacle",
+          "x": 1339.2,
+          "y": 870.24,
+          "width": 336,
+          "height": 320.16,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "solid",
               "type": "bool",
               "value": true
             }
@@ -2022,7 +1869,7 @@
       "draworder": "topdown",
       "objects": [
         {
-          "id": 61,
+          "id": 57,
           "name": "tree-main-canopy",
           "type": "depth-anchor",
           "x": 921.6,
@@ -2105,7 +1952,7 @@
       "draworder": "topdown",
       "objects": [
         {
-          "id": 62,
+          "id": 58,
           "name": "tree-main-base",
           "type": "prop",
           "x": 921.6,
@@ -2129,7 +1976,7 @@
           ]
         },
         {
-          "id": 63,
+          "id": 59,
           "name": "shrub-01",
           "type": "prop",
           "x": 820.8,
@@ -2153,7 +2000,7 @@
           ]
         },
         {
-          "id": 64,
+          "id": 60,
           "name": "shrub-02",
           "type": "prop",
           "x": 950.4,
@@ -2177,7 +2024,7 @@
           ]
         },
         {
-          "id": 65,
+          "id": 61,
           "name": "installation-base",
           "type": "prop",
           "x": 672,
@@ -2206,7 +2053,7 @@
           ]
         },
         {
-          "id": 66,
+          "id": 62,
           "name": "events-board",
           "type": "prop",
           "x": 984,
@@ -2230,7 +2077,7 @@
           ]
         },
         {
-          "id": 67,
+          "id": 63,
           "name": "info-totem",
           "type": "prop",
           "x": 1468.8,
@@ -2254,7 +2101,7 @@
           ]
         },
         {
-          "id": 68,
+          "id": 64,
           "name": "wood-stack",
           "type": "prop",
           "x": 355.2,
@@ -2278,7 +2125,7 @@
           ]
         },
         {
-          "id": 69,
+          "id": 65,
           "name": "pallets",
           "type": "prop",
           "x": 350.4,
@@ -2302,7 +2149,7 @@
           ]
         },
         {
-          "id": 70,
+          "id": 66,
           "name": "planter-01",
           "type": "prop",
           "x": 590.4,
@@ -2326,7 +2173,7 @@
           ]
         },
         {
-          "id": 71,
+          "id": 67,
           "name": "planter-02",
           "type": "prop",
           "x": 1209.6,
@@ -2350,7 +2197,7 @@
           ]
         },
         {
-          "id": 72,
+          "id": 68,
           "name": "water-tank",
           "type": "prop",
           "x": 1161.6,
@@ -2386,7 +2233,7 @@
       "draworder": "topdown",
       "objects": [
         {
-          "id": 73,
+          "id": 69,
           "name": "tree-main-canopy",
           "type": "prop",
           "x": 921.6,
@@ -2422,7 +2269,7 @@
     }
   ],
   "nextlayerid": 15,
-  "nextobjectid": 74,
+  "nextobjectid": 70,
   "orientation": "orthogonal",
   "properties": [
     {

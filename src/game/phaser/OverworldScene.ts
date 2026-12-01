@@ -8,7 +8,8 @@
 import Phaser from "phaser"
 import { AVATARS } from "../../data/avatars"
 import { eventSoonLabel, eventTimeLabel, isEventMounted, nextEvent, type LaborEvent } from "../../data/events"
-import { getSpace } from "../../data/spaces"
+import { getCharacter } from "../../data/people"
+import { OPENING_LABEL, getSpace } from "../../data/spaces"
 import { gameEvents, type Interactable } from "../bridge"
 import { boundsOf, type BuildingDef, type OverworldMap, type PropDef, type Rect, type Vec } from "../map/tiled"
 import { nearestStandable, pointInPolygon } from "../world/collision"
@@ -39,7 +40,6 @@ interface RoofStyle {
 }
 
 function roofStyle(b: BuildingDef): RoofStyle {
-  if (b.construction) return { fill: 0x8d8a85, edge: 0x5e5b57, text: "#ecebe9" }
   switch (b.spaceId) {
     case "veta":
       return { fill: 0x9b9590, edge: 0x6c6762, text: "#141315" }
@@ -72,14 +72,31 @@ const TENT = {
   poleR: 7,
 }
 
-/** obra del Pabellón 01 (pasillo del árbol, frente a su puerta oeste) */
-const SITE = {
-  pile: { x: 883, y: 509 },
-  door: { x: 1052, y: 392 },
-  hammer: { x: 1058, y: 312 },
-  nap: { x: 1036, y: 470 },
-  cones: [[1010, 262], [1078, 410]] as Array<[number, number]>,
-  sign: { x: 968, y: 548 },
+/** JUAN (MANNNO): ronda frente al taller; se detiene, voltea y habla cuando te acercas */
+const JUAN = {
+  /** ida y vuelta por el frente oeste del patio, entre VETA y MANNNO (libre de puestos y tarimas) */
+  path: [{ x: 350, y: 1020 }, { x: 392, y: 1150 }, { x: 398, y: 1268 }, { x: 392, y: 1150 }] as Vec[],
+  speed: 56,
+  /** distancia (px) a la que nota al visitante y a la que lo suelta */
+  notice: 118,
+  release: 150,
+  radius: 80,
+}
+
+interface JuanState {
+  sprite: Phaser.GameObjects.Sprite
+  shadow: Phaser.GameObjects.Ellipse
+  tag: Phaser.GameObjects.Text
+  bubble: Phaser.GameObjects.Text
+  it: Interactable
+  x: number
+  y: number
+  target: number
+  wait: number
+  facing: "up" | "down" | "left" | "right"
+  talking: boolean
+  line: number
+  lines: string[]
 }
 
 interface NpcRoute {
@@ -97,8 +114,6 @@ interface Npc {
   sprite: Phaser.GameObjects.Sprite
   shadow: Phaser.GameObjects.Ellipse
   crate: Phaser.GameObjects.Image
-  /** uniforme de obra (casco y chaleco) que viaja con la persona */
-  gear?: { helmet: Phaser.GameObjects.Image; vest: Phaser.GameObjects.Image }
   x: number
   y: number
   target: Vec
@@ -145,7 +160,8 @@ export class OverworldScene extends WorldScene {
   private insideSpaceId: string | null = null
   private tent: Phaser.GameObjects.Container | null = null
   private underTent = false
-  private workers: Npc[] = []
+  private juan: JuanState | null = null
+  private juanIt: Interactable | null = null
 
   constructor() {
     super("overworld")
@@ -164,7 +180,8 @@ export class OverworldScene extends WorldScene {
     const geo = {
       walkable,
       obstacles: map.obstacles.map((o) => ({ ...o })),
-      blocked: [...map.obstacleRects],
+      // muros de los interiores + huellas de edificios cerrados dentro del área caminable (P03)
+      blocked: [...map.obstacleRects, ...map.solidRects],
     }
     // postes de la carpa beduina (Nave 02): se camina alrededor
     TENT.poles.forEach(([dx, dy], i) => geo.obstacles.push({ id: `tent-pole-${i}`, x: TENT.cx + dx, y: TENT.cy + dy, r: TENT.poleR }))
@@ -204,7 +221,7 @@ export class OverworldScene extends WorldScene {
       interactables.push({
         id: d.id,
         kind: "door",
-        action: b?.construction ? "VER" : d.action,
+        action: d.action,
         label: space?.shortName ?? space?.name ?? d.spaceId.toUpperCase(),
         x: d.x,
         y: d.y,
@@ -220,6 +237,13 @@ export class OverworldScene extends WorldScene {
       else interactables.push({ id: p.id, kind: "poi", action: p.action, label: p.label, x: p.x, y: p.y, radius: p.radius })
       approach[p.id] = nearestStandable(p.x, p.y + 30, PLAYER_RADIUS, geo, p.radius + 60)
     })
+    // Juan: interactuable que se mueve con él (su posición se actualiza en cada frame)
+    this.juanIt = null
+    if (getCharacter("juan") && this.textures.exists("avatar-juan")) {
+      const start = JUAN.path[0]
+      this.juanIt = { id: "juan", kind: "person", action: "HABLAR", label: "JUAN", x: start.x, y: start.y, radius: JUAN.radius, spaceId: "mannno" }
+      interactables.push(this.juanIt)
+    }
     this.registry.set("approach", approach)
 
     const spawnId = (data.spawnId as string | undefined) ?? "main-ingreso"
@@ -375,7 +399,7 @@ export class OverworldScene extends WorldScene {
     })
 
     this.setupNpcs()
-    this.setupSite()
+    this.setupJuan()
     this.previousFlags = this.worldFlags
     this.renderSculpture()
     this.time.addEvent({ delay: 60000, loop: true, callback: () => this.updateSundial() })
@@ -427,7 +451,6 @@ export class OverworldScene extends WorldScene {
       roof.setDisplaySize(b.bounds.width - 12, b.bounds.height - 12).setAlpha(0.3)
       layer.push(roof)
     }
-    if (b.construction) layer.push(...this.renderConstructionRoof(b))
 
     if (b.label) {
       if (!space) {
@@ -443,8 +466,8 @@ export class OverworldScene extends WorldScene {
         layer.push(name)
         if (commercial) {
           const reserved = space.status === "reserved"
-          const soon = space.status === "coming-soon"
-          const text = soon ? "EN OBRA" : reserved ? "RESERVADO" : "DISPONIBLE"
+          const soon = space.status === "opening-soon"
+          const text = soon ? OPENING_LABEL : reserved ? "RESERVADO" : "DISPONIBLE"
           const meta = this.add.text(cx, cy + 14, text, { ...TEXT_STYLE, fontSize: "10px", color: reserved || soon ? "#ecebe9" : "#5d5a60", letterSpacing: 2 })
           meta.setOrigin(0.5).setResolution(2)
           if (reserved || soon) meta.setPadding(8, 3, 8, 3).setBackgroundColor(reserved ? "#4f2724" : "#2a292c")
@@ -455,23 +478,6 @@ export class OverworldScene extends WorldScene {
 
     if (b.interior) this.roofContainer(this.roofKey(b)).add(layer)
     else layer.forEach((o, i) => (o as unknown as Phaser.GameObjects.Components.Depth).setDepth(-5 + i * 0.1))
-  }
-
-  /** franja de obra (rayas papel/tinta) y aviso de entrega sobre el techo del Pabellón 01 */
-  private renderConstructionRoof(b: BuildingDef): Phaser.GameObjects.GameObject[] {
-    const g = this.add.graphics()
-    const y = b.bounds.y + b.bounds.height - 34
-    const x0 = b.bounds.x + 10
-    const w = b.bounds.width - 20
-    g.fillStyle(0xd9d7d4, 1)
-    g.fillRect(x0, y, w, 12)
-    g.fillStyle(INK, 1)
-    for (let x = x0; x < x0 + w - 6; x += 16) g.fillPoints([new Phaser.Math.Vector2(x, y + 12), new Phaser.Math.Vector2(x + 6, y + 12), new Phaser.Math.Vector2(x + 12, y), new Phaser.Math.Vector2(x + 6, y)], true)
-    // andamio: líneas finas sobre el techo
-    g.lineStyle(2, 0x5e5b57, 0.5)
-    for (let x = b.bounds.x + 40; x < b.bounds.x + b.bounds.width - 20; x += 72) g.lineBetween(x, b.bounds.y + 12, x, b.bounds.y + b.bounds.height - 44)
-    g.setDepth(-4.5)
-    return [g]
   }
 
   /** piso, subdivisión pre armada y señal de salida de un interior (bajo el visitante) */
@@ -617,89 +623,110 @@ export class OverworldScene extends WorldScene {
     }
   }
 
-  // ---- obra del Pabellón 01: albañiles trabajando (loop) -------------------------
-  private setupSite() {
-    this.workers = []
-    const site = this.map.buildings.find((b) => b.construction)
-    if (!site) return
-    const mine = this.registry.get("avatarId") as string | undefined
-    const pool = ["sporty", "playero", "tuluminati", "creativa", "nomada-nocturno"].filter((id) => id !== mine && AVATARS.some((a) => a.id === id))
-    const dress = (n: Npc) => {
-      const helmet = this.add.image(n.x, n.y, "helmet").setOrigin(0.5, 1).setScale(PLAYER_SCALE)
-      const vest = this.add.image(n.x, n.y, "vest").setOrigin(0.5, 1).setScale(PLAYER_SCALE)
-      n.gear = { helmet, vest }
-    }
+  // ---- JUAN (MANNNO): camina su ronda; cerca del visitante se detiene y suelta una frase ----
+  private setupJuan() {
+    this.juan = null
+    const who = getCharacter("juan")
+    const it = this.juanIt
+    if (!who || !it) return
+    const { x, y } = JUAN.path[0]
+    const shadow = this.add.ellipse(x, y, 30, 11, 0x000000, 0.28)
+    const sprite = this.add.sprite(x, y, "avatar-juan", 0).setOrigin(0.5, 1).setScale(PLAYER_SCALE)
+    const tag = this.add.text(x, y - 92, who.name.toUpperCase(), { ...TEXT_STYLE, fontSize: "10px", color: "#ecebe9", letterSpacing: 2, backgroundColor: "#141315" })
+    tag.setOrigin(0.5).setPadding(6, 3, 6, 3).setResolution(2)
+    const bubble = this.add.text(x, y - 108, "", { ...TEXT_STYLE, fontStyle: "700", fontSize: "11px", color: "#141315", backgroundColor: "#ecebe9", align: "center", wordWrap: { width: 168 } })
+    bubble.setOrigin(0.5, 1).setPadding(9, 6, 9, 6).setAlpha(0).setResolution(2)
+    // empieza en una frase distinta cada visita, sin Math.random en el orden (rota en secuencia)
+    const line = Math.floor(this.time.now / 1000) % who.lines.length
+    this.juan = { sprite, shadow, tag, bubble, it, x, y, target: 1, wait: 0.8, facing: "down", talking: false, line, lines: who.lines }
+    this.placeJuan()
+  }
 
-    // 1 · el que carga: bloques del montón a la puerta, y de regreso sin nada
-    const carryRoute: NpcRoute = { from: SITE.pile, to: SITE.door, speed: 72, carry: true }
-    if (pool[0] && this.textures.exists(`avatar-${pool[0]}`)) {
-      const shadow = this.add.ellipse(SITE.pile.x, SITE.pile.y, 30, 11, 0x000000, 0.28)
-      const sprite = this.add.sprite(SITE.pile.x, SITE.pile.y, `avatar-${pool[0]}`, 0).setOrigin(0.5, 1).setScale(PLAYER_SCALE)
-      const crate = this.add.image(SITE.pile.x, SITE.pile.y - 28, "block").setOrigin(0.5, 1).setScale(2.6).setVisible(false)
-      const npc: Npc = { avatarId: pool[0], route: carryRoute, sprite, shadow, crate, x: SITE.pile.x, y: SITE.pile.y, target: SITE.door, phase: "wait", wait: 0.8, carrying: true, facing: "right", walked: 0 }
-      dress(npc)
-      this.npcs.push(npc)
-      this.workers.push(npc)
-      this.placeNpc(npc)
-      this.npcIdle(npc)
-    }
-    // montón de bloques junto al punto de carga y dos ya metidos junto a la puerta
-    ;[0, 1].forEach((k) => this.add.image(SITE.pile.x - 30 + k * 14, SITE.pile.y + 6 - k * 8, "block").setOrigin(0.5, 1).setScale(3).setDepth(SITE.pile.y + 6 - k * 8))
-    ;[0, 1].forEach((k) => this.add.image(SITE.door.x - 6 + k * 14, SITE.door.y + 30, "block").setOrigin(0.5, 1).setScale(3).setDepth(SITE.door.y + 30))
+  private placeJuan() {
+    const j = this.juan
+    if (!j) return
+    j.sprite.setPosition(j.x, j.y).setDepth(j.y)
+    j.shadow.setPosition(j.x, j.y).setDepth(j.y - 0.5)
+    j.tag.setPosition(j.x, j.y - 92).setDepth(j.y + 200)
+    j.bubble.setPosition(j.x, j.y - 106).setDepth(j.y + 201)
+    j.it.x = j.x
+    j.it.y = j.y
+  }
 
-    // 2 · el que martilla: de pie frente al muro, martillo arriba y abajo, "TOC"
-    if (pool[1] && this.textures.exists(`avatar-${pool[1]}`)) {
-      const { x, y } = SITE.hammer
-      this.add.ellipse(x, y, 30, 11, 0x000000, 0.28).setDepth(y - 0.5)
-      const sprite = this.add.sprite(x, y, `avatar-${pool[1]}`, 8).setOrigin(0.5, 1).setScale(PLAYER_SCALE).setDepth(y)
-      const helmet = this.add.image(x, y - 66, "helmet").setOrigin(0.5, 1).setScale(PLAYER_SCALE).setDepth(y + 1)
-      const vest = this.add.image(x, y - 32, "vest").setOrigin(0.5, 1).setScale(PLAYER_SCALE).setDepth(y + 1)
-      const hammer = this.add.image(x + 22, y - 46, "hammer").setOrigin(0.5, 1).setScale(PLAYER_SCALE).setDepth(y + 2).setAngle(-70)
-      void sprite
-      void helmet
-      void vest
-      if (!this.reducedMotion) {
-        this.tweens.add({ targets: hammer, angle: { from: -70, to: 10 }, duration: 260, yoyo: true, repeat: -1, repeatDelay: 900, ease: "Quad.easeIn" })
-        this.time.addEvent({
-          delay: 1420,
-          loop: true,
-          callback: () => {
-            const t = this.add.text(x + 34, y - 70, "TOC", { ...TEXT_STYLE, fontSize: "10px", color: "#ecebe9", letterSpacing: 1, stroke: "#141315", strokeThickness: 3 })
-            t.setOrigin(0.5).setDepth(y + 3).setResolution(2)
-            this.tweens.add({ targets: t, y: y - 96, alpha: 0, duration: 650, ease: "Quad.easeOut", onComplete: () => t.destroy() })
-            this.ringPulse(x + 30, y - 40, 10, PALETTE.gray, 380, true)
-          },
-        })
+  private juanFrame(walking: boolean) {
+    const j = this.juan
+    if (!j) return
+    const dir = j.facing === "left" || j.facing === "right" ? "side" : j.facing
+    j.sprite.setFlipX(j.facing === "left")
+    if (walking) {
+      const key = `juan-walk-${dir}`
+      if (j.sprite.anims.currentAnim?.key !== key || !j.sprite.anims.isPlaying) j.sprite.play(key, true)
+    } else {
+      j.sprite.anims.stop()
+      j.sprite.setFrame((j.facing === "up" ? 1 : j.facing === "down" ? 0 : 2) * 4)
+    }
+  }
+
+  private updateJuan(deltaMs: number) {
+    const j = this.juan
+    if (!j) return
+    const dt = Math.min(deltaMs, 50) / 1000
+    const dxp = this.px - j.x
+    const dyp = this.py - j.y
+    const near = Math.hypot(dxp, dyp)
+    if (!j.talking && near < JUAN.notice) {
+      // te vio: se detiene, voltea hacia ti y habla
+      j.talking = true
+      j.facing = Math.abs(dxp) > Math.abs(dyp) ? (dxp > 0 ? "right" : "left") : dyp > 0 ? "down" : "up"
+      j.bubble.setText(j.lines[j.line % j.lines.length])
+      this.tweens.killTweensOf(j.bubble)
+      this.tweens.add({ targets: j.bubble, alpha: 1, duration: this.reducedMotion ? 0 : 160 })
+      j.tag.setVisible(false)
+      this.juanFrame(false)
+    } else if (j.talking && near > JUAN.release) {
+      // te fuiste: guarda la frase, la próxima vez dice otra, y sigue su ronda
+      j.talking = false
+      j.line += 1
+      j.wait = 0.7
+      this.tweens.killTweensOf(j.bubble)
+      this.tweens.add({ targets: j.bubble, alpha: 0, duration: this.reducedMotion ? 0 : 160 })
+      j.tag.setVisible(true)
+    }
+    if (j.talking) {
+      // te sigue con la mirada mientras estás cerca
+      const facing = Math.abs(dxp) > Math.abs(dyp) ? (dxp > 0 ? "right" : "left") : dyp > 0 ? "down" : "up"
+      if (facing !== j.facing) {
+        j.facing = facing
+        this.juanFrame(false)
       }
+      this.placeJuan()
+      return
     }
-
-    // 3 · el de la siesta: acostado sobre los costales, "zZz" que sube
-    if (pool[2] && this.textures.exists(`avatar-${pool[2]}`)) {
-      const { x, y } = SITE.nap
-      ;[0, 1, 2].forEach((k) => this.add.image(x - 20 + k * 20, y + 6, "sack").setOrigin(0.5, 1).setScale(3).setDepth(y + 6))
-      const sprite = this.add.sprite(x, y - 8, `avatar-${pool[2]}`, 8).setOrigin(0.5, 1).setScale(PLAYER_SCALE).setDepth(y + 7).setAngle(90)
-      // el casco le tapa la cara: está dormido
-      const helmet = this.add.image(x + 30, y - 32, "helmet").setOrigin(0.5, 1).setScale(PLAYER_SCALE).setDepth(y + 8).setAngle(90)
-      void sprite
-      void helmet
-      if (!this.reducedMotion) {
-        this.time.addEvent({
-          delay: 1900,
-          loop: true,
-          callback: () => {
-            const t = this.add.text(x + 36, y - 44, "z", { ...TEXT_STYLE, fontSize: "12px", color: "#ecebe9", stroke: "#141315", strokeThickness: 3 })
-            t.setOrigin(0.5).setDepth(y + 9).setResolution(2)
-            this.tweens.add({ targets: t, y: y - 78, x: x + 48, alpha: 0, scaleX: 1.6, scaleY: 1.6, duration: 1500, ease: "Sine.easeOut", onComplete: () => t.destroy() })
-          },
-        })
-      }
+    if (this.reducedMotion) return
+    if (j.wait > 0) {
+      j.wait -= dt
+      if (j.wait > 0) return
     }
-
-    // conos y letrero de obra
-    SITE.cones.forEach(([x, y]) => this.add.image(x, y, "cone").setOrigin(0.5, 1).setScale(3).setDepth(y))
-    this.add.image(SITE.sign.x, SITE.sign.y, "site-sign").setOrigin(0.5, 1).setScale(3).setDepth(SITE.sign.y)
-    const label = this.add.text(SITE.sign.x, SITE.sign.y - 44, "EN OBRA", { ...TEXT_STYLE, fontSize: "11px", color: "#141315", letterSpacing: 2 })
-    label.setOrigin(0.5).setDepth(SITE.sign.y + 1).setResolution(2)
+    const t = JUAN.path[j.target]
+    const dx = t.x - j.x
+    const dy = t.y - j.y
+    const d = Math.hypot(dx, dy)
+    const step = JUAN.speed * dt
+    if (d <= step) {
+      j.x = t.x
+      j.y = t.y
+      j.target = (j.target + 1) % JUAN.path.length
+      j.wait = 1.3 + ((j.target * 7) % 5) * 0.25
+      j.facing = "down"
+      this.juanFrame(false)
+      this.placeJuan()
+      return
+    }
+    j.x += (dx / d) * step
+    j.y += (dy / d) * step
+    j.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up"
+    this.juanFrame(true)
+    this.placeJuan()
   }
 
   // ---- personas montando el bazar (loop: cargan cajas al centro del patio) ----
@@ -780,10 +807,6 @@ export class OverworldScene extends WorldScene {
     n.shadow.setPosition(n.x, n.y).setDepth(n.y - 0.5)
     // la caja va al pecho: tapa el torso, no la cara
     n.crate.setPosition(n.x + (n.facing === "left" ? -8 : n.facing === "right" ? 8 : 0), n.y - 28).setDepth(n.y + 1).setVisible(n.route.carry && n.carrying)
-    if (n.gear) {
-      n.gear.helmet.setPosition(n.x, n.y - 66).setDepth(n.y + 2)
-      n.gear.vest.setPosition(n.x, n.y - 32).setDepth(n.y + 1.5).setVisible(!(n.route.carry && n.carrying))
-    }
   }
 
   private npcIdle(n: Npc) {
@@ -856,19 +879,20 @@ export class OverworldScene extends WorldScene {
   update(time: number, deltaMs: number) {
     super.update(time, deltaMs)
     this.updateNpcs(deltaMs)
+    this.updateJuan(deltaMs)
     this.updateInterior()
   }
 
   debugState() {
     return {
       ...super.debugState(),
-      npcs: this.npcs.map((n) => ({ avatar: n.avatarId, x: Math.round(n.x), y: Math.round(n.y), phase: n.phase, carrying: n.carrying, worker: this.workers.includes(n) })),
+      npcs: this.npcs.map((n) => ({ avatar: n.avatarId, x: Math.round(n.x), y: Math.round(n.y), phase: n.phase, carrying: n.carrying })),
+      juan: this.juan ? { x: Math.round(this.juan.x), y: Math.round(this.juan.y), talking: this.juan.talking, line: this.juan.bubble.text, bubbleAlpha: Math.round(this.juan.bubble.alpha * 100) / 100 } : null,
       bazaarCaption: this.bazaarCaption?.text ?? null,
       bazaar: { stage: this.bazaarStage, stalls: this.stalls },
       inside: { key: this.insideKey, spaceId: this.insideSpaceId, underTent: this.underTent },
       roofs: [...this.roofs.entries()].map(([key, c]) => ({ key, alpha: Math.round(c.alpha * 100) / 100 })),
       tentAlpha: this.tent ? Math.round(this.tent.alpha * 100) / 100 : null,
-      workers: this.workers.length,
     }
   }
 

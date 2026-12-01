@@ -31,6 +31,13 @@ export const AVATARS: AvatarDef[] = [
   { id: "nomada-nocturno", name: "EL NÓMADA NOCTURNO", descriptor: "Negro total, audífonos, otra zona horaria.", sheet: "/assets/characters/avatars/nomada-nocturno.png", accent: "#8e9299" },
 ]
 
+/** Personajes no jugables con sheet propio (misma retícula que los avatares; no salen en el selector). */
+export interface NpcSheet {
+  id: string
+  sheet: string
+}
+export const NPC_SHEETS: NpcSheet[] = [{ id: "juan", sheet: "/assets/characters/avatars/juan.png" }]
+
 export const DEFAULT_AVATAR: AvatarId = "creativa"
 
 export function getAvatar(id: string | null | undefined): AvatarDef {

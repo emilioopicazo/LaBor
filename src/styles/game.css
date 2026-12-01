@@ -1796,3 +1796,24 @@
     animation: none;
   }
 }
+
+
+/* ---- dic 2026: por abrir (atenuado), frase del personaje ---- */
+.menu__item-meta--muted {
+  color: var(--muted-2);
+}
+.plan__label-meta.is-muted {
+  fill: var(--muted);
+}
+.overlay__status--soon {
+  border-color: var(--line-strong);
+  color: var(--paper);
+}
+.person__quote {
+  margin: 18px 0 4px;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  color: var(--paper);
+}

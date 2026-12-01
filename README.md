@@ -158,12 +158,26 @@ cuando estás debajo. Al entrar se emite `space` y React muestra un aviso corto
 (nombre y m², una vez por espacio por sesión) y marca el espacio como visitado.
 El CTA de la ficha "CAMINAR AL PABELLÓN / A LA NAVE" lleva al letrero de adentro.
 
-**Pabellón 01 en obra** (`status: "coming-soon"`, sin fecha pública): no se
-entra; afuera, en el pasillo del árbol, hay una cuadrilla en loop —uno carga
-bloques del montón a la puerta, otro martilla el muro ("TOC"), otro duerme sobre
-los costales ("z")—, conos y letrero EN OBRA. Casco y chaleco son texturas
-generadas (`helmet`, `vest`, `block`, `sack`, `cone`, `hammer`, `site-sign`).
-La ficha ofrece **AVISARME CUANDO ABRA** y visita a la obra.
+**Pabellones 01 y 03: próxima apertura** (`status: "opening-soon"`, dic 2026):
+terminados y ya tomados, por abrir. Van cerrados (P03 queda dentro del polígono
+caminable, así que su huella se bloquea con un rectángulo `solid` del mapa), el
+techo dice PRÓXIMA APERTURA y la puerta abre una ficha corta con **AVISARME
+CUANDO ABRA**. No se publica fecha ni quién abre. **Pabellón 04: reservado**
+(se sigue recorriendo; la ficha ofrece lista de espera). **Pabellón 02 y la
+nave: disponibles.**
+
+## Juan (personaje de MANNNO)
+
+Juan trabaja para MANNNO y tiene carácter propio: consigue todo a mejor precio,
+sabe hacer de todo y siempre trae una solución. Vive en `src/data/people.ts`
+(`CHARACTERS`) y su hoja de sprites la genera `scripts/gen-avatar-placeholders.mjs`
+(`juan.png`: casco rojo, bigote, chaleco con franja, cinturón y martillo; no sale
+en el selector, se carga por `NPC_SHEETS`). En el patio hace una ronda frente a
+MANNNO; cuando el visitante se acerca se detiene, voltea y suelta una de sus
+frases en un globo (rota en secuencia). Es un interactuable que se mueve con él:
+**HABLAR** abre su ficha (`CharacterOverlay`) con un solo camino, **PREGUNTAR POR
+JUAN · WHATSAPP**, que escribe al número de MANNNO. Su rol va a crecer; hoy es
+presencia y carácter.
 
 ## Comercial
 
@@ -177,10 +191,11 @@ el mensaje ya escrito según lo que el interesado eligió (`src/data/leads.ts`).
 - **Ficha de espacio**: chips de uso (TALLER, ESTUDIO, OFICINA…) → **ME
   INTERESA** (WhatsApp con espacio + uso), **AGENDAR VISITA**, **PEDIR INFO POR
   CORREO** y **CAMINAR AL PABELLÓN / A LA NAVE**.
-- **Estados** (oct 2026): P02, P03, P04 y naves `available`; P01 `coming-soon`
-  (en obra, sin fecha). `reserved` sigue soportado (lista de espera). La línea de
-  escasez se calcula de los estados reales ("QUEDAN 3 PABELLONES DE 4 · 1 EN
-  OBRA"). El CTA principal de la ficha es pegajoso al pie de la hoja.
+- **Estados** (dic 2026): P02 y naves `available`; P04 `reserved` (lista de
+  espera); P01 y P03 `opening-soon` (próxima apertura, sin fecha). La línea de
+  escasez se calcula de los estados reales ("QUEDA 1 PABELLÓN DISPONIBLE · 1
+  RESERVADO · 2 POR ABRIR"). El menú lista primero lo disponible. El CTA
+  principal de la ficha es pegajoso al pie de la hoja.
 - **Eventos** (`src/data/events.ts`): el próximo evento aparece en el menú, en el
   tablero de EVENTOS (VOY · PONER UN STAND · AGREGAR AL CALENDARIO), en el tótem
   de información, en la recompensa de la misión y como aviso al entrar. Ahora:
@@ -371,6 +386,19 @@ src/
   components/experience/*            ← intro, selector, overlays, menú, toasts
   components/minigames/*             ← anfitrión + seis tableros
   styles/{experience,game}.css
+```
+
+## Pruebas
+
+`tests/smoke.mjs` (Playwright) recorre el sitio construido de punta a punta:
+intro, selector, estados, geometría (qué se pisa y qué no), techos, fichas,
+Juan, zoom, tap-to-walk, pellizco, menú, ciclo de vida del evento con reloj fijo
+y `/acerca/`. Vive en el repo para no perderse al reiniciar el contenedor.
+
+```
+npm run build && npx vite preview --port 4173 &
+node tests/smoke.mjs            # 390x844; también: node tests/smoke.mjs 844x390
+LABOR_SHOTS=/ruta node tests/smoke.mjs   # guarda capturas
 ```
 
 ## Modo debug

@@ -4,7 +4,7 @@
 
 import Phaser from "phaser"
 import { ASSETS } from "../../data/assets"
-import { AVATARS, FRAME_H, FRAME_W } from "../../data/avatars"
+import { AVATARS, FRAME_H, FRAME_W, NPC_SHEETS } from "../../data/avatars"
 import { parseTiledMap, type TiledMapJson } from "../map/tiled"
 import { isMapDebug } from "./config"
 import { PALETTE, createAvatarAnimations } from "./WorldScene"
@@ -25,6 +25,7 @@ export class BootScene extends Phaser.Scene {
       if (a.src) this.load.image(key, a.src)
     })
     AVATARS.forEach((a) => this.load.spritesheet(`avatar-${a.id}`, a.sheet, { frameWidth: FRAME_W, frameHeight: FRAME_H }))
+    NPC_SHEETS.forEach((n) => this.load.spritesheet(`avatar-${n.id}`, n.sheet, { frameWidth: FRAME_W, frameHeight: FRAME_H }))
     if (isMapDebug()) this.load.image("ref-plan", "/assets/reference/labor-plan-48px.png")
   }
 
@@ -67,7 +68,6 @@ export class BootScene extends Phaser.Scene {
     g.fillStyle(PALETTE.accent, 1)
     g.fillRect(0, 0, 4, 4)
     g.generateTexture("spark-accent", 4, 4)
-    this.makeSiteTextures(g)
     // caja de madera (la gente que monta el bazar la carga y la apila)
     g.clear()
     g.fillStyle(0x6e4a28, 1)
@@ -115,77 +115,6 @@ export class BootScene extends Phaser.Scene {
       g.generateTexture(key as string, 4, 4)
     })
     g.destroy()
-  }
-
-  /** obra del Pabellón 01: casco, chaleco, bloque, costal, cono, martillo y letrero */
-  private makeSiteTextures(g: Phaser.GameObjects.Graphics) {
-    // casco (el detalle lila: la única nota de color de la obra)
-    g.clear()
-    g.fillStyle(PALETTE.ink, 1)
-    g.fillRect(0, 5, 12, 2)
-    g.fillStyle(PALETTE.accent2, 1)
-    g.fillRect(2, 1, 8, 4)
-    g.fillRect(3, 0, 6, 1)
-    g.fillStyle(PALETTE.accent3, 1)
-    g.fillRect(3, 1, 2, 2)
-    g.generateTexture("helmet", 12, 7)
-    // chaleco reflejante (gris con dos franjas claras)
-    g.clear()
-    g.fillStyle(0x5c5a60, 1)
-    g.fillRect(0, 0, 10, 9)
-    g.fillStyle(PALETTE.paper, 1)
-    g.fillRect(0, 2, 10, 1)
-    g.fillRect(0, 6, 10, 1)
-    g.fillStyle(PALETTE.ink, 1)
-    g.fillRect(4, 0, 2, 9)
-    g.generateTexture("vest", 10, 9)
-    // bloque de concreto (lo que cargan)
-    g.clear()
-    g.fillStyle(0x6f6d72, 1)
-    g.fillRect(0, 0, 14, 9)
-    g.fillStyle(0x9a979e, 1)
-    g.fillRect(1, 1, 12, 7)
-    g.fillStyle(0x6f6d72, 1)
-    g.fillRect(4, 2, 2, 5)
-    g.fillRect(8, 2, 2, 5)
-    g.generateTexture("block", 14, 9)
-    // costal de cemento
-    g.clear()
-    g.fillStyle(0x3c3a3f, 1)
-    g.fillRect(0, 1, 16, 9)
-    g.fillStyle(0xb5b2b8, 1)
-    g.fillRect(1, 2, 14, 7)
-    g.fillStyle(0x3c3a3f, 1)
-    g.fillRect(1, 5, 14, 1)
-    g.fillStyle(PALETTE.accent2, 1)
-    g.fillRect(6, 3, 4, 1)
-    g.generateTexture("sack", 16, 10)
-    // cono (gris con franja clara: sin naranja)
-    g.clear()
-    g.fillStyle(0x3c3a3f, 1)
-    g.fillRect(0, 10, 10, 2)
-    g.fillStyle(0x7d7a82, 1)
-    g.fillPoints([new Phaser.Math.Vector2(5, 0), new Phaser.Math.Vector2(9, 10), new Phaser.Math.Vector2(1, 10)], true)
-    g.fillStyle(PALETTE.paper, 1)
-    g.fillRect(2, 5, 6, 2)
-    g.generateTexture("cone", 10, 12)
-    // martillo
-    g.clear()
-    g.fillStyle(0x8a6b45, 1)
-    g.fillRect(3, 3, 2, 9)
-    g.fillStyle(0x3c3a3f, 1)
-    g.fillRect(0, 0, 8, 4)
-    g.generateTexture("hammer", 8, 12)
-    // letrero de obra (tablón sobre dos patas)
-    g.clear()
-    g.fillStyle(0x4e4a44, 1)
-    g.fillRect(2, 8, 2, 12)
-    g.fillRect(22, 8, 2, 12)
-    g.fillStyle(0xd9d7d4, 1)
-    g.fillRect(0, 0, 26, 10)
-    g.fillStyle(PALETTE.ink, 1)
-    for (let x = 0; x < 26; x += 6) g.fillPoints([new Phaser.Math.Vector2(x, 10), new Phaser.Math.Vector2(x + 3, 10), new Phaser.Math.Vector2(x + 6, 7), new Phaser.Math.Vector2(x + 3, 7)], true)
-    g.generateTexture("site-sign", 26, 20)
   }
 
   create() {
