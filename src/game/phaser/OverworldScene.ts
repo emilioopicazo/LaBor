@@ -8,13 +8,15 @@
 import Phaser from "phaser"
 import { AVATARS } from "../../data/avatars"
 import { eventSoonLabel, eventTimeLabel, isEventMounted, nextEvent, type LaborEvent } from "../../data/events"
-import { getCharacter } from "../../data/people"
+import { LIVE_CARDS } from "../../data/cards"
+import { CHARACTERS } from "../../data/people"
 import { OPENING_LABEL, getSpace } from "../../data/spaces"
 import { gameEvents, type Interactable } from "../bridge"
 import { boundsOf, type BuildingDef, type OverworldMap, type PropDef, type Rect, type Vec } from "../map/tiled"
 import { nearestStandable, pointInPolygon } from "../world/collision"
 import { SHADOW_MAX_DEG, sundialReading } from "../world/sundial"
 import { PLAYER_RADIUS, PLAYER_SCALE, ROOF_FADE_MS, ROOF_INSIDE_ALPHA, WORLD_MARGIN_M } from "./config"
+import { profile } from "../profile"
 import { PALETTE, WorldScene, type WorldBuild } from "./WorldScene"
 
 // paleta del patio: grises (concreto, asfalto, lámina) + el acento solo en detalles
@@ -76,18 +78,27 @@ const TENT = {
   poleR: 7,
 }
 
-/** JUAN (MANNNO): ronda frente al taller; se detiene, voltea y habla cuando te acercas */
-const JUAN = {
-  /** ida y vuelta por el frente oeste del patio, entre VETA y MANNNO (libre de puestos y tarimas) */
-  path: [{ x: 350, y: 1020 }, { x: 392, y: 1150 }, { x: 398, y: 1268 }, { x: 392, y: 1150 }] as Vec[],
-  speed: 56,
+/**
+ * Rondas de los personajes del patio (el contenido vive en data/people.ts).
+ * Caminan su ruta de ida y vuelta; se detienen, voltean y hablan cuando te acercas.
+ */
+const ROUNDS: Record<string, { path: Vec[]; speed: number }> = {
+  // Juan: frente oeste del patio, entre VETA y MANNNO (libre de puestos y tarimas)
+  juan: { path: [{ x: 350, y: 1020 }, { x: 392, y: 1150 }, { x: 398, y: 1268 }, { x: 392, y: 1150 }], speed: 56 },
+  // Adrián: a un lado de la puerta de CONTRASTE
+  adrian: { path: [{ x: 770, y: 656 }, { x: 640, y: 672 }], speed: 40 },
+}
+const WALKER = {
   /** distancia (px) a la que nota al visitante y a la que lo suelta */
   notice: 118,
   release: 150,
   radius: 80,
 }
 
-interface JuanState {
+interface Walker {
+  id: string
+  path: Vec[]
+  speed: number
   sprite: Phaser.GameObjects.Sprite
   shadow: Phaser.GameObjects.Ellipse
   tag: Phaser.GameObjects.Text
@@ -164,8 +175,11 @@ export class OverworldScene extends WorldScene {
   private insideSpaceId: string | null = null
   private tent: Phaser.GameObjects.Container | null = null
   private underTent = false
-  private juan: JuanState | null = null
-  private juanIt: Interactable | null = null
+  private walkers: Walker[] = []
+  /** interactuables de los personajes (se mueven con ellos) */
+  private walkerIts = new Map<string, Interactable>()
+  /** cartas escondidas: su sprite y si ya se pintó como leída */
+  private cards: Array<{ id: string; sprite: Phaser.GameObjects.Image; read: boolean }> = []
 
   constructor() {
     super("overworld")
@@ -241,13 +255,18 @@ export class OverworldScene extends WorldScene {
       else interactables.push({ id: p.id, kind: "poi", action: p.action, label: p.label, x: p.x, y: p.y, radius: p.radius })
       approach[p.id] = nearestStandable(p.x, p.y + 30, PLAYER_RADIUS, geo, p.radius + 60)
     })
-    // Juan: interactuable que se mueve con él (su posición se actualiza en cada frame)
-    this.juanIt = null
-    if (getCharacter("juan") && this.textures.exists("avatar-juan")) {
-      const start = JUAN.path[0]
-      this.juanIt = { id: "juan", kind: "person", action: "HABLAR", label: "JUAN", x: start.x, y: start.y, radius: JUAN.radius, spaceId: "mannno" }
-      interactables.push(this.juanIt)
-    }
+    // personajes del patio: interactuables que se mueven con ellos (posición actualizada en cada frame)
+    this.walkerIts.clear()
+    CHARACTERS.forEach((who) => {
+      const round = ROUNDS[who.id]
+      if (!round || !this.textures.exists(`avatar-${who.id}`)) return
+      const start = round.path[0]
+      const it: Interactable = { id: who.id, kind: "person", action: "HABLAR", label: who.name.toUpperCase(), x: start.x, y: start.y, radius: WALKER.radius, spaceId: who.spaceId }
+      this.walkerIts.set(who.id, it)
+      interactables.push(it)
+    })
+    // cartas escondidas: sin baliza; aparece LEER al pisar junto a ellas
+    LIVE_CARDS.forEach((c) => interactables.push({ id: `card-${c.id}`, kind: "card", action: "LEER", label: "CARTA", x: c.x, y: c.y, radius: 46 }))
     this.registry.set("approach", approach)
 
     const spawnId = (data.spawnId as string | undefined) ?? "main-ingreso"
@@ -412,7 +431,8 @@ export class OverworldScene extends WorldScene {
     })
 
     this.setupNpcs()
-    this.setupJuan()
+    this.setupWalkers()
+    this.setupCards()
     this.previousFlags = this.worldFlags
     this.renderSculpture()
     this.time.addEvent({ delay: 60000, loop: true, callback: () => this.updateSundial() })
@@ -688,110 +708,135 @@ export class OverworldScene extends WorldScene {
     }
   }
 
-  // ---- JUAN (MANNNO): camina su ronda; cerca del visitante se detiene y suelta una frase ----
-  private setupJuan() {
-    this.juan = null
-    const who = getCharacter("juan")
-    const it = this.juanIt
-    if (!who || !it) return
-    const { x, y } = JUAN.path[0]
-    const shadow = this.add.ellipse(x, y, 30, 11, 0x000000, 0.28)
-    const sprite = this.add.sprite(x, y, "avatar-juan", 0).setOrigin(0.5, 1).setScale(PLAYER_SCALE)
-    const tag = this.add.text(x, y - 92, who.name.toUpperCase(), { ...TEXT_STYLE, fontSize: "10px", color: "#ecebe9", letterSpacing: 2, backgroundColor: "#141315" })
-    tag.setOrigin(0.5).setPadding(6, 3, 6, 3).setResolution(2)
-    const bubble = this.add.text(x, y - 108, "", { ...TEXT_STYLE, fontStyle: "700", fontSize: "11px", color: "#141315", backgroundColor: "#ecebe9", align: "center", wordWrap: { width: 168 } })
-    bubble.setOrigin(0.5, 1).setPadding(9, 6, 9, 6).setAlpha(0).setResolution(2)
-    // empieza en una frase distinta cada visita, sin Math.random en el orden (rota en secuencia)
-    const line = Math.floor(this.time.now / 1000) % who.lines.length
-    this.juan = { sprite, shadow, tag, bubble, it, x, y, target: 1, wait: 0.8, facing: "down", talking: false, line, lines: who.lines }
-    this.placeJuan()
+  // ---- personajes del patio: caminan su ronda; cerca del visitante se detienen y sueltan una frase ----
+  private setupWalkers() {
+    this.walkers = []
+    CHARACTERS.forEach((who, k) => {
+      const it = this.walkerIts.get(who.id)
+      const round = ROUNDS[who.id]
+      if (!it || !round) return
+      const { x, y } = round.path[0]
+      const shadow = this.add.ellipse(x, y, 30, 11, 0x000000, 0.28)
+      const sprite = this.add.sprite(x, y, `avatar-${who.id}`, 0).setOrigin(0.5, 1).setScale(PLAYER_SCALE)
+      const tag = this.add.text(x, y - 92, who.name.toUpperCase(), { ...TEXT_STYLE, fontSize: "10px", color: "#ecebe9", letterSpacing: 2, backgroundColor: "#141315" })
+      tag.setOrigin(0.5).setPadding(6, 3, 6, 3).setResolution(2)
+      const bubble = this.add.text(x, y - 108, "", { ...TEXT_STYLE, fontStyle: "700", fontSize: "11px", color: "#141315", backgroundColor: "#ecebe9", align: "center", wordWrap: { width: 168 } })
+      bubble.setOrigin(0.5, 1).setPadding(9, 6, 9, 6).setAlpha(0).setResolution(2)
+      // empieza en una frase distinta cada visita y luego rota en secuencia
+      const line = Math.floor(this.time.now / 1000 + k) % who.lines.length
+      const w: Walker = { id: who.id, path: round.path, speed: round.speed, sprite, shadow, tag, bubble, it, x, y, target: 1 % round.path.length, wait: 0.8 + k * 0.6, facing: "down", talking: false, line, lines: who.lines }
+      this.walkers.push(w)
+      this.placeWalker(w)
+    })
   }
 
-  private placeJuan() {
-    const j = this.juan
-    if (!j) return
-    j.sprite.setPosition(j.x, j.y).setDepth(j.y)
-    j.shadow.setPosition(j.x, j.y).setDepth(j.y - 0.5)
-    j.tag.setPosition(j.x, j.y - 92).setDepth(j.y + 200)
-    j.bubble.setPosition(j.x, j.y - 106).setDepth(j.y + 201)
-    j.it.x = j.x
-    j.it.y = j.y
+  private placeWalker(w: Walker) {
+    w.sprite.setPosition(w.x, w.y).setDepth(w.y)
+    w.shadow.setPosition(w.x, w.y).setDepth(w.y - 0.5)
+    w.tag.setPosition(w.x, w.y - 92).setDepth(w.y + 200)
+    w.bubble.setPosition(w.x, w.y - 106).setDepth(w.y + 201)
+    w.it.x = w.x
+    w.it.y = w.y
   }
 
-  private juanFrame(walking: boolean) {
-    const j = this.juan
-    if (!j) return
-    const dir = j.facing === "left" || j.facing === "right" ? "side" : j.facing
-    j.sprite.setFlipX(j.facing === "left")
+  private walkerFrame(w: Walker, walking: boolean) {
+    const dir = w.facing === "left" || w.facing === "right" ? "side" : w.facing
+    w.sprite.setFlipX(w.facing === "left")
     if (walking) {
-      const key = `juan-walk-${dir}`
-      if (j.sprite.anims.currentAnim?.key !== key || !j.sprite.anims.isPlaying) j.sprite.play(key, true)
+      const key = `${w.id}-walk-${dir}`
+      if (w.sprite.anims.currentAnim?.key !== key || !w.sprite.anims.isPlaying) w.sprite.play(key, true)
     } else {
-      j.sprite.anims.stop()
-      j.sprite.setFrame((j.facing === "up" ? 1 : j.facing === "down" ? 0 : 2) * 4)
+      w.sprite.anims.stop()
+      w.sprite.setFrame((w.facing === "up" ? 1 : w.facing === "down" ? 0 : 2) * 4)
     }
   }
 
-  private updateJuan(deltaMs: number) {
-    const j = this.juan
-    if (!j) return
+  private updateWalkers(deltaMs: number) {
     const dt = Math.min(deltaMs, 50) / 1000
-    const dxp = this.px - j.x
-    const dyp = this.py - j.y
-    const near = Math.hypot(dxp, dyp)
-    if (!j.talking && near < JUAN.notice) {
-      // te vio: se detiene, voltea hacia ti y habla
-      j.talking = true
-      j.facing = Math.abs(dxp) > Math.abs(dyp) ? (dxp > 0 ? "right" : "left") : dyp > 0 ? "down" : "up"
-      j.bubble.setText(j.lines[j.line % j.lines.length])
-      this.tweens.killTweensOf(j.bubble)
-      this.tweens.add({ targets: j.bubble, alpha: 1, duration: this.reducedMotion ? 0 : 160 })
-      j.tag.setVisible(false)
-      this.juanFrame(false)
-    } else if (j.talking && near > JUAN.release) {
-      // te fuiste: guarda la frase, la próxima vez dice otra, y sigue su ronda
-      j.talking = false
-      j.line += 1
-      j.wait = 0.7
-      this.tweens.killTweensOf(j.bubble)
-      this.tweens.add({ targets: j.bubble, alpha: 0, duration: this.reducedMotion ? 0 : 160 })
-      j.tag.setVisible(true)
-    }
-    if (j.talking) {
-      // te sigue con la mirada mientras estás cerca
-      const facing = Math.abs(dxp) > Math.abs(dyp) ? (dxp > 0 ? "right" : "left") : dyp > 0 ? "down" : "up"
-      if (facing !== j.facing) {
-        j.facing = facing
-        this.juanFrame(false)
+    this.walkers.forEach((w) => {
+      const dxp = this.px - w.x
+      const dyp = this.py - w.y
+      const near = Math.hypot(dxp, dyp)
+      const toward = (): Walker["facing"] => (Math.abs(dxp) > Math.abs(dyp) ? (dxp > 0 ? "right" : "left") : dyp > 0 ? "down" : "up")
+      if (!w.talking && near < WALKER.notice) {
+        // te vio: se detiene, voltea hacia ti y habla
+        w.talking = true
+        w.facing = toward()
+        w.bubble.setText(w.lines[w.line % w.lines.length])
+        this.tweens.killTweensOf(w.bubble)
+        this.tweens.add({ targets: w.bubble, alpha: 1, duration: this.reducedMotion ? 0 : 160 })
+        w.tag.setVisible(false)
+        this.walkerFrame(w, false)
+      } else if (w.talking && near > WALKER.release) {
+        // te fuiste: la próxima vez dice otra cosa, y sigue su ronda
+        w.talking = false
+        w.line += 1
+        w.wait = 0.7
+        this.tweens.killTweensOf(w.bubble)
+        this.tweens.add({ targets: w.bubble, alpha: 0, duration: this.reducedMotion ? 0 : 160 })
+        w.tag.setVisible(true)
       }
-      this.placeJuan()
-      return
-    }
-    if (this.reducedMotion) return
-    if (j.wait > 0) {
-      j.wait -= dt
-      if (j.wait > 0) return
-    }
-    const t = JUAN.path[j.target]
-    const dx = t.x - j.x
-    const dy = t.y - j.y
-    const d = Math.hypot(dx, dy)
-    const step = JUAN.speed * dt
-    if (d <= step) {
-      j.x = t.x
-      j.y = t.y
-      j.target = (j.target + 1) % JUAN.path.length
-      j.wait = 1.3 + ((j.target * 7) % 5) * 0.25
-      j.facing = "down"
-      this.juanFrame(false)
-      this.placeJuan()
-      return
-    }
-    j.x += (dx / d) * step
-    j.y += (dy / d) * step
-    j.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up"
-    this.juanFrame(true)
-    this.placeJuan()
+      if (w.talking) {
+        // te sigue con la mirada mientras estás cerca
+        const facing = toward()
+        if (facing !== w.facing) {
+          w.facing = facing
+          this.walkerFrame(w, false)
+        }
+        this.placeWalker(w)
+        return
+      }
+      if (this.reducedMotion) return
+      if (w.wait > 0) {
+        w.wait -= dt
+        if (w.wait > 0) return
+      }
+      const t = w.path[w.target]
+      const dx = t.x - w.x
+      const dy = t.y - w.y
+      const d = Math.hypot(dx, dy)
+      const step = w.speed * dt
+      if (d <= step) {
+        w.x = t.x
+        w.y = t.y
+        w.target = (w.target + 1) % w.path.length
+        w.wait = 1.3 + ((w.target * 7) % 5) * 0.25
+        w.facing = "down"
+        this.walkerFrame(w, false)
+        this.placeWalker(w)
+        return
+      }
+      w.x += (dx / d) * step
+      w.y += (dy / d) * step
+      w.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up"
+      this.walkerFrame(w, true)
+      this.placeWalker(w)
+    })
+  }
+
+  // ---- cartas escondidas: una cartita en el piso, sin baliza ni animación ----
+  private setupCards() {
+    this.cards = []
+    if (!this.textures.exists("card")) return
+    const read = profile.get().cards
+    LIVE_CARDS.forEach((c, i) => {
+      // cada carta cae con un giro propio (fijo: depende de su lugar en la lista)
+      const sprite = this.add.image(c.x, c.y, "card").setScale(3).setAngle(((i * 37) % 50) - 25).setDepth(c.y - 6)
+      const done = read.includes(c.id)
+      sprite.setAlpha(done ? 0.5 : 1)
+      this.cards.push({ id: c.id, sprite, read: done })
+    })
+  }
+
+  /** las cartas ya leídas se atenúan (el perfil cambia desde React) */
+  private updateCards() {
+    if (this.cards.every((c) => c.read)) return
+    const read = profile.get().cards
+    this.cards.forEach((c) => {
+      if (c.read || !read.includes(c.id)) return
+      c.read = true
+      c.sprite.setAlpha(0.5)
+    })
   }
 
   // ---- personas montando el bazar (loop: cargan cajas al centro del patio) ----
@@ -944,7 +989,8 @@ export class OverworldScene extends WorldScene {
   update(time: number, deltaMs: number) {
     super.update(time, deltaMs)
     this.updateNpcs(deltaMs)
-    this.updateJuan(deltaMs)
+    this.updateWalkers(deltaMs)
+    this.updateCards()
     this.updateInterior()
   }
 
@@ -952,7 +998,8 @@ export class OverworldScene extends WorldScene {
     return {
       ...super.debugState(),
       npcs: this.npcs.map((n) => ({ avatar: n.avatarId, x: Math.round(n.x), y: Math.round(n.y), phase: n.phase, carrying: n.carrying })),
-      juan: this.juan ? { x: Math.round(this.juan.x), y: Math.round(this.juan.y), talking: this.juan.talking, line: this.juan.bubble.text, bubbleAlpha: Math.round(this.juan.bubble.alpha * 100) / 100 } : null,
+      characters: Object.fromEntries(this.walkers.map((w) => [w.id, { x: Math.round(w.x), y: Math.round(w.y), talking: w.talking, line: w.bubble.text, bubbleAlpha: Math.round(w.bubble.alpha * 100) / 100 }])),
+      cards: this.cards.map((c) => ({ id: c.id, x: c.sprite.x, y: c.sprite.y, read: c.read })),
       bazaarCaption: this.bazaarCaption?.text ?? null,
       bazaar: { stage: this.bazaarStage, stalls: this.stalls },
       inside: { key: this.insideKey, spaceId: this.insideSpaceId, underTent: this.underTent },

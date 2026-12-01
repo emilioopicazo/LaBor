@@ -40,10 +40,10 @@ export function openingLink(space: WorkshopSpace): string {
   return whatsappLink(`Hola La Bor, vi que ${space.name} está por abrir. Avísenme cuando abra, y cuéntenme qué espacios siguen disponibles.`)
 }
 
-/** Juan (MANNNO): el mensaje llega al WhatsApp del taller preguntando por él */
-export function characterLink(space: WorkshopSpace, name: string): string | null {
+/** Personaje del patio: su mensaje llega al WhatsApp del taller para el que trabaja */
+export function characterLink(space: WorkshopSpace, ask: string): string | null {
   if (!space.contact) return null
-  return whatsappLinkTo(space.contact.phoneWa, `Hola, vengo del recorrido de La Bor (labortulum.com). Me dijeron que ${name} lo resuelve todo. Necesito: ___.`)
+  return whatsappLinkTo(space.contact.phoneWa, ask)
 }
 
 /** AGENDAR VISITA (con o sin espacio) */

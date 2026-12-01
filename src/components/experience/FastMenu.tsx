@@ -1,6 +1,7 @@
 import { AVAILABLE, CONTACT, OPENING_LABEL, RESIDENTS, mailLink, whatsappLink } from "../../data/spaces"
 import { eventArchiveLabel, eventShortLabel, lastEvent, nextEvent } from "../../data/events"
 import { mapsLink } from "../../data/leads"
+import { FINAL_CARD, LIVE_CARDS } from "../../data/cards"
 import { PIEZA_CENTRAL } from "../../data/missions"
 import { UNLOCK_MISSION_ID } from "../../data/music"
 import { currentTrack, music, useMusic } from "../../game/audio"
@@ -15,6 +16,8 @@ interface FastMenuProps {
   /** Abre un overlay directo (misión, anuncio, agenda) */
   onDirect: (id: string) => void
   onChangeAvatar: () => void
+  /** reabre una carta encontrada (null = la carta final) */
+  onCard: (id: string | null) => void
 }
 
 /**
@@ -23,7 +26,7 @@ interface FastMenuProps {
  * seguras. Es el índice de viaje rápido + misión + personaje + contacto;
  * no sustituye al mundo, lo ataja.
  */
-export function FastMenu({ open, setOpen, onTravel, onDirect, onChangeAvatar }: FastMenuProps) {
+export function FastMenu({ open, setOpen, onTravel, onDirect, onChangeAvatar, onCard }: FastMenuProps) {
   const run = useMissionRun()
   const view = missionView(run)
   const audio = useMusic()
@@ -31,7 +34,9 @@ export function FastMenu({ open, setOpen, onTravel, onDirect, onChangeAvatar }: 
   const playing = audio.enabled && audio.playing
   const prof = useProfile()
   // la pista se desbloquea al terminar LA HORA (queda en el perfil)
-  const unlocked = (prof.completed[UNLOCK_MISSION_ID] ?? 0) > 0 || run?.completed === true
+  // …o al encontrar la carta que prende la música
+  const unlocked = (prof.completed[UNLOCK_MISSION_ID] ?? 0) > 0 || run?.completed === true || prof.cards.includes("musica")
+  const foundCards = LIVE_CARDS.filter((c) => prof.cards.includes(c.id))
   const ev = nextEvent()
   const past = ev ? null : lastEvent()
 
@@ -134,6 +139,33 @@ export function FastMenu({ open, setOpen, onTravel, onDirect, onChangeAvatar }: 
               <Item id="info-totem" label="INFORMACIÓN" meta="TÓTEM" />
               <Item id="agenda" label="AGENDA" direct />
             </ul>
+
+            {foundCards.length > 0 && (
+              <>
+                {/* las cartas solo aparecen aquí cuando ya encontraste alguna: el menú no las delata */}
+                <p className="menu__section">
+                  CARTAS · {foundCards.length} DE {LIVE_CARDS.length}
+                </p>
+                <ul className="menu__list">
+                  {foundCards.map((c) => (
+                    <li key={c.id}>
+                      <button type="button" className="menu__item" onClick={() => onCard(c.id)}>
+                        <span className="menu__item-label">{c.title}</span>
+                        <span className="menu__item-meta">LEER</span>
+                      </button>
+                    </li>
+                  ))}
+                  {foundCards.length === LIVE_CARDS.length && (
+                    <li>
+                      <button type="button" className="menu__item" onClick={() => onCard(null)}>
+                        <span className="menu__item-label">{FINAL_CARD.title}</span>
+                        <span className="menu__item-meta menu__item-meta--reserved">CARTA FINAL</span>
+                      </button>
+                    </li>
+                  )}
+                </ul>
+              </>
+            )}
 
             <p className="menu__section">MÚSICA</p>
             <div className={`menu__list menu__music${unlocked ? "" : " is-locked"}`}>

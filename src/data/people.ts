@@ -1,8 +1,14 @@
 // ============================================================
 // LA BOR — personajes del patio (no son la persona de contacto de un
-// taller: tienen carácter propio y andan por ahí). Hoy: JUAN, de MANNNO.
-// Su rol en el juego va a crecer; por ahora camina frente a MANNNO, se
-// detiene cuando te acercas y suelta una de sus frases.
+// taller: tienen carácter propio y andan por ahí). Cada uno camina su
+// ronda (la ronda es geometría: vive en OverworldScene), se detiene
+// cuando te acercas y suelta una de sus frases.
+//
+// Para agregar a alguien: una entrada aquí + su hoja de sprites en
+// scripts/gen-avatar-placeholders.mjs (paleta) + NPC_SHEETS en
+// avatars.ts + su ronda en ROUNDS (OverworldScene.ts).
+// Emilio va a mandar foto y personalidad de cada persona: los perfiles
+// marcados PROVISIONAL se afinan con eso (no inventar carácter).
 // ============================================================
 
 export interface Character {
@@ -17,6 +23,9 @@ export interface Character {
   lines: string[]
   /** sheet 16×28 (4×3), igual que los avatares */
   sheet: string
+  /** botón de su ficha y mensaje de WhatsApp ya escrito (llega al número del taller) */
+  cta: string
+  ask: string
 }
 
 export const CHARACTERS: Character[] = [
@@ -35,6 +44,21 @@ export const CHARACTERS: Character[] = [
       "Tú dime qué y para cuándo.",
     ],
     sheet: "/assets/characters/avatars/juan.png",
+    cta: "PREGUNTAR POR JUAN · WHATSAPP",
+    ask: "Hola, vengo del recorrido de La Bor (labortulum.com). Me dijeron que Juan lo resuelve todo. Necesito: ___.",
+  },
+  {
+    // PROVISIONAL: socio de Emilio en CONTRASTE. Falta su foto y su personalidad;
+    // hasta entonces el perfil solo dice lo que es cierto del taller.
+    id: "adrian",
+    name: "Adrián",
+    spaceId: "contraste",
+    role: "CONTRASTE · socio",
+    blurb: "Socio de CONTRASTE ATELIER: joyería en plata, producción y talleres presenciales.",
+    lines: ["Bienvenido a CONTRASTE.", "¿Buscas una pieza o un taller? Pásale."],
+    sheet: "/assets/characters/avatars/adrian.png",
+    cta: "ESCRIBIR A CONTRASTE · WHATSAPP",
+    ask: "Hola, vengo del recorrido de La Bor (labortulum.com). Quiero hablar con Adrián de CONTRASTE sobre: ___.",
   },
 ]
 

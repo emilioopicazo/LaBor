@@ -675,6 +675,8 @@ export abstract class WorldScene extends Phaser.Scene implements GameCommands {
         return 44
       case "person":
         return 116
+      case "card":
+        return 40
     }
   }
 

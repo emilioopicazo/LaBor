@@ -19,11 +19,15 @@ export interface PlayerProfile {
   visited: string[]
   /** zoom elegido por el visitante (multiplicador sobre el base) */
   zoom?: number
+  /** cartas escondidas que ya leyó */
+  cards: string[]
+  /** personajes del patio con los que ya platicó */
+  met: string[]
 }
 
 const KEY = "labor.profile.v1"
 
-const EMPTY: PlayerProfile = { version: 1, avatarId: null, completed: {}, seenControls: false, visited: [] }
+const EMPTY: PlayerProfile = { version: 1, avatarId: null, completed: {}, seenControls: false, visited: [], cards: [], met: [] }
 
 function load(): PlayerProfile {
   try {
@@ -31,7 +35,7 @@ function load(): PlayerProfile {
     if (!raw) return EMPTY
     const parsed = JSON.parse(raw) as Partial<PlayerProfile>
     if (parsed.version !== 1) return EMPTY
-    return { ...EMPTY, ...parsed, completed: { ...(parsed.completed ?? {}) }, visited: [...(parsed.visited ?? [])] }
+    return { ...EMPTY, ...parsed, completed: { ...(parsed.completed ?? {}) }, visited: [...(parsed.visited ?? [])], cards: [...(parsed.cards ?? [])], met: [...(parsed.met ?? [])] }
   } catch {
     return EMPTY
   }
@@ -78,6 +82,14 @@ export const profile = {
   setZoom(zoom: number) {
     if (state.zoom === zoom) return
     commit({ ...state, zoom })
+  },
+  markCard(cardId: string) {
+    if (state.cards.includes(cardId)) return
+    commit({ ...state, cards: [...state.cards, cardId] })
+  },
+  markMet(characterId: string) {
+    if (state.met.includes(characterId)) return
+    commit({ ...state, met: [...state.met, characterId] })
   },
   markVisited(spaceId: string) {
     if (state.visited.includes(spaceId)) return

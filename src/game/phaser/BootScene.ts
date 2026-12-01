@@ -149,6 +149,20 @@ export class BootScene extends Phaser.Scene {
       g.fillRect(x, y, rnd() < 0.2 ? 2 : 1, 1)
     }
     g.generateTexture("grain", 96, 96)
+    // carta escondida: papel con borde y una esquina doblada en el acento
+    g.clear()
+    g.fillStyle(0x000000, 0.22)
+    g.fillRect(1, 1, 9, 7)
+    g.fillStyle(PALETTE.ink, 1)
+    g.fillRect(0, 0, 9, 7)
+    g.fillStyle(PALETTE.paper, 1)
+    g.fillRect(1, 1, 7, 5)
+    g.fillStyle(PALETTE.gray, 1)
+    g.fillRect(2, 2, 4, 1)
+    g.fillRect(2, 4, 3, 1)
+    g.fillStyle(PALETTE.accent, 1)
+    g.fillRect(6, 1, 2, 2)
+    g.generateTexture("card", 10, 8)
   }
 
   create() {

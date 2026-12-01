@@ -15,7 +15,7 @@ const [vp = "390x844"] = process.argv.slice(2)
 const [W, H] = vp.split("x").map(Number)
 const M = 48
 const GL = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
-const PROFILE = { version: 1, avatarId: "creativa", completed: {}, seenControls: true, visited: [] }
+const PROFILE = { version: 1, avatarId: "creativa", completed: {}, seenControls: true, visited: [], cards: [], met: [] }
 
 const browser = await chromium.launch({ executablePath: process.env.LABOR_CHROMIUM ?? "/opt/pw-browsers/chromium", args: GL })
 const results = []
@@ -138,33 +138,85 @@ await t.shot("nave-carpa")
 // ---------- 3 · Juan ----------
 await t.teleport(20 * M, 20 * M, 300)
 st = await t.state()
-check("Juan existe y no habla de lejos", !!st.juan && st.juan.talking === false && ids.includes("juan"), JSON.stringify(st.juan))
-const j0 = st.juan
-await t.page.waitForTimeout(2600)
+check("Juan y Adrián existen y no hablan de lejos", !!st.characters.juan && !!st.characters.adrian && !st.characters.juan.talking && !st.characters.adrian.talking && ids.includes("juan") && ids.includes("adrian"), JSON.stringify(st.characters))
+const j0 = st.characters.juan
+// hace pausas en cada parada de su ronda: se le da hasta 8 s para moverse
+let jMoved = 0
+for (let i = 0; i < 16 && jMoved <= 20; i++) {
+  await t.page.waitForTimeout(500)
+  st = await t.state()
+  jMoved = Math.hypot(st.characters.juan.x - j0.x, st.characters.juan.y - j0.y)
+}
+check("Juan camina su ronda", jMoved > 20, `${j0.x},${j0.y} → ${st.characters.juan.x},${st.characters.juan.y}`)
+await t.teleport(st.characters.juan.x + 62, st.characters.juan.y + 14, 700)
 st = await t.state()
-check("Juan camina su ronda", Math.hypot(st.juan.x - j0.x, st.juan.y - j0.y) > 20, `${j0.x},${j0.y} → ${st.juan.x},${st.juan.y}`)
-await t.teleport(st.juan.x + 62, st.juan.y + 14, 700)
-st = await t.state()
-const line1 = st.juan.line
-check("Juan se detiene y habla al acercarte", st.juan.talking && st.juan.bubbleAlpha === 1 && line1.length > 8, JSON.stringify(st.juan))
-const jx = st.juan.x
+const line1 = st.characters.juan.line
+check("Juan se detiene y habla al acercarte", st.characters.juan.talking && st.characters.juan.bubbleAlpha === 1 && line1.length > 8, JSON.stringify(st.characters.juan))
+const jx = st.characters.juan.x
 await t.page.waitForTimeout(900)
 st = await t.state()
-check("Juan se queda quieto mientras platica", st.juan.x === jx && st.current?.id === "juan", JSON.stringify(st.current))
+check("Juan se queda quieto mientras platica", st.characters.juan.x === jx && st.current?.id === "juan", JSON.stringify(st.current))
 check("botón HABLAR junto a Juan", ((await t.page.locator(".action__button").textContent()) ?? "").includes("HABLAR"))
 await t.shot("juan-patio")
 await t.tap(".action__button")
 txt = await t.sheet()
 const wa = await t.page.locator(".overlay__panel a.overlay__cta--wa").getAttribute("href")
-check("ficha de Juan: carácter + WhatsApp de MANNNO", txt.includes("JUAN") && txt.includes("MANNNO") && txt.includes("todo lo resuelve") && (await t.page.locator(".person__quote").count()) === 1 && wa.includes("wa.me/523312663462") && decodeURIComponent(wa).includes("Juan") && !txt.includes("$"), wa)
+check("ficha de Juan: carácter + WhatsApp de MANNNO", txt.includes("JUAN") && txt.includes("MANNNO") && txt.includes("todo lo resuelve") && txt.includes("PREGUNTAR POR JUAN") && (await t.page.locator(".person__quote").count()) === 1 && wa.includes("wa.me/523312663462") && decodeURIComponent(wa).includes("Juan") && !txt.includes("$"), wa)
 await t.shot("ficha-juan")
 await t.closeSheet()
 await t.teleport(20 * M, 20 * M, 900)
 st = await t.state()
-check("Juan sigue su ronda cuando te vas", st.juan.talking === false && st.juan.bubbleAlpha === 0)
-await t.teleport(st.juan.x + 62, st.juan.y + 14, 700)
+check("Juan sigue su ronda cuando te vas", st.characters.juan.talking === false && st.characters.juan.bubbleAlpha === 0)
+await t.teleport(st.characters.juan.x + 62, st.characters.juan.y + 14, 700)
 st = await t.state()
-check("Juan dice otra frase la siguiente vez", st.juan.talking && st.juan.line !== line1, `${line1} → ${st.juan.line}`)
+check("Juan dice otra frase la siguiente vez", st.characters.juan.talking && st.characters.juan.line !== line1, `${line1} → ${st.characters.juan.line}`)
+
+// ---------- 3b · Adrián (CONTRASTE) ----------
+st = await t.state()
+await t.teleport(st.characters.adrian.x + 60, st.characters.adrian.y + 16, 800)
+st = await t.state()
+check("Adrián se detiene y saluda", st.characters.adrian.talking && st.characters.adrian.bubbleAlpha === 1 && st.current?.id === "adrian", JSON.stringify(st.characters.adrian))
+await t.shot("adrian-patio")
+await t.tap(".action__button")
+txt = await t.sheet()
+const waA = await t.page.locator(".overlay__panel a.overlay__cta--wa").getAttribute("href")
+check("ficha de Adrián: socio de CONTRASTE + WhatsApp de CONTRASTE", txt.includes("ADRIÁN") && txt.includes("CONTRASTE · socio") && waA.includes("wa.me/525530374167") && decodeURIComponent(waA).includes("Adrián"), waA)
+await t.closeSheet()
+
+// ---------- 3c · cartas escondidas ----------
+st = await t.state()
+check("5 cartas en el mapa (la plantilla no se publica)", st.cards.length === 5 && !st.cards.some((c) => c.id.includes("plantilla")) && st.cards.every((c) => !c.read), JSON.stringify(st.cards.map((c) => c.id)))
+// alcanzable = hay dónde pararse dentro de su radio de lectura (46 px)
+const sinAlcance = []
+for (const c of st.cards) {
+  let ok = false
+  for (const [dx, dy] of [[0, 0], [30, 0], [-30, 0], [0, 30], [0, -30], [22, 22], [-22, 22], [22, -22], [-22, -22]]) ok = ok || (await t.canStand(c.x + dx, c.y + dy))
+  if (!ok) sinAlcance.push(c.id)
+}
+check("todas las cartas son alcanzables", sinAlcance.length === 0, sinAlcance.join(","))
+const readCard = async (id) => { const c = (await t.state()).cards.find((k) => k.id === id); await t.teleport(c.x + 24, c.y + 18, 700); return (await t.state()).current?.id }
+check("junto a la carta aparece LEER", (await readCard("arbol")) === "card-arbol" && ((await t.page.locator(".action__button").textContent()) ?? "").includes("LEER"))
+await t.shot("carta-en-el-piso")
+await t.tap(".action__button")
+await t.waitFor(() => t.page.locator(".letter__paper").isVisible(), 5000); await t.page.waitForTimeout(500)
+txt = (await t.page.locator(".letter__paper").textContent()) ?? ""
+check("carta abierta: título, cuenta y guardado en perfil", txt.includes("LA ENCONTRASTE") && txt.includes("CARTA 1 DE 5") && txt.includes("1 DE 5 ENCONTRADAS") && (await t.page.evaluate(() => JSON.parse(localStorage.getItem("labor.profile.v1")).cards)).includes("arbol"), txt.slice(0, 140))
+await t.shot("carta-abierta")
+await t.tap(".letter__close"); await t.page.waitForTimeout(500)
+st = await t.state()
+check("carta leída queda atenuada en el piso", st.cards.find((c) => c.id === "arbol").read === true)
+// música
+await readCard("musica"); await t.tap(".action__button")
+await t.waitFor(() => t.page.locator(".letter__paper").isVisible(), 5000); await t.page.waitForTimeout(400)
+check("carta de música: botón para prenderla", ((await t.page.locator(".letter__paper").textContent()) ?? "").includes("PRENDER LA MÚSICA"))
+await t.tap(".letter__cta"); await t.page.waitForTimeout(400)
+await t.tap(".letter__close"); await t.page.waitForTimeout(400)
+// encargo: ya platicaste con Juan en la sección anterior
+await readCard("encargo-juan"); await t.tap(".action__button")
+await t.waitFor(() => t.page.locator(".letter__paper").isVisible(), 5000); await t.page.waitForTimeout(400)
+txt = (await t.page.locator(".letter__paper").textContent()) ?? ""
+check("encargo: ya conoces a Juan → HECHO", txt.includes("ENCARGO") && txt.includes("HECHO") && txt.includes("Ya conoces a Juan"), txt.slice(0, 160))
+await t.tap(".letter__close"); await t.page.waitForTimeout(400)
 
 // ---------- 4 · controles ----------
 await t.teleport(30 * M, 27 * M)
@@ -191,6 +243,7 @@ check("pellizco acerca", st.camera.userZoom > zb + 0.1, `${zb} → ${st.camera.u
 await t.tap(".hud__menu-button"); await t.waitFor(() => t.page.locator(".menu__panel").isVisible(), 3000); await t.page.waitForTimeout(600)
 txt = (await t.page.locator(".menu__panel").textContent()) ?? ""
 check("menú: estados y sin precios", txt.includes("ESPACIOS") && txt.includes("80 M² · DISPONIBLE") && txt.includes("42 M² · RESERVADO") && (txt.match(/PRÓXIMA APERTURA/g) || []).length === 2 && !/\$|EN OBRA|NOV/.test(txt), txt.slice(0, 260))
+check("menú: cartas encontradas y música desbloqueada por la carta", txt.includes("CARTAS · 3 DE 5") && txt.includes("PRENDE LA MÚSICA") && !txt.includes("SE DESBLOQUEA AL TERMINAR"), txt.slice(txt.indexOf("CARTAS"), txt.indexOf("CARTAS") + 160))
 await t.shot("menu")
 await t.tap(".menu__close"); await t.page.waitForTimeout(300)
 check("sin errores JS al final del recorrido", t.errors.length === 0, t.errors.join(" | "))
@@ -200,7 +253,7 @@ await t.ctx.close()
 {
   const a = await open({ clock: "2026-09-18T12:00:00-05:00" }); await a.enter()
   let s = await a.state()
-  check("antes del bazar: montaje + '!' en el letrero", s.bazaar.stage === "setup" && s.notices.includes("eventos-board") && s.npcs.length === 2 && !!s.juan, JSON.stringify({ stage: s.bazaar.stage, notices: s.notices, npcs: s.npcs.length }))
+  check("antes del bazar: montaje + '!' en el letrero", s.bazaar.stage === "setup" && s.notices.includes("eventos-board") && s.npcs.length === 2 && !!s.characters.juan, JSON.stringify({ stage: s.bazaar.stage, notices: s.notices, npcs: s.npcs.length }))
   await a.ctx.close()
   const b = await open({ clock: "2026-09-20T18:00:00-05:00" }); await b.enter()
   s = await b.state()

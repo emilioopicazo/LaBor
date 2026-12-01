@@ -3,7 +3,9 @@ import { isCoarsePointer } from "../../config/world"
 import { DEFAULT_AVATAR } from "../../data/avatars"
 import { eventShortLabel, nextEvent } from "../../data/events"
 import { EventPopup } from "../experience/EventPopup"
+import { CardOverlay } from "../experience/CardOverlay"
 import { CharacterOverlay } from "../experience/CharacterOverlay"
+import { getCard } from "../../data/cards"
 import { PersonOverlay } from "../experience/PersonOverlay"
 import { getCharacter } from "../../data/people"
 import { ROOMS } from "../../data/rooms"
@@ -34,6 +36,7 @@ type Overlay =
   | { type: "event" }
   | { type: "person"; spaceId: string }
   | { type: "character"; id: string }
+  | { type: "card"; id: string | null }
 
 interface GameStageProps {
   /** el mundo recibe input (intro y selector cerrados) */
@@ -126,6 +129,14 @@ export function GameStage({ active, opening = false }: GameStageProps) {
       case "sign":
         if (t.spaceId) setOverlay({ type: "space", id: t.spaceId })
         return
+      case "card": {
+        // carta escondida: queda guardada en el perfil al abrirla
+        const cardId = t.id.replace(/^card-/, "")
+        if (!getCard(cardId)) return
+        profile.markCard(cardId)
+        setOverlay({ type: "card", id: cardId })
+        return
+      }
       case "person":
         // personaje del patio (Juan) o la persona de contacto de un taller
         if (getCharacter(t.id)) setOverlay({ type: "character", id: t.id })
@@ -299,7 +310,14 @@ export function GameStage({ active, opening = false }: GameStageProps) {
         <div className="hud">
           <AvatarChip avatarId={prof.avatarId ?? DEFAULT_AVATAR} sceneName={roomSpace?.shortName ?? null} onClick={() => setOverlay({ type: "avatar" })} />
           {view && !overlay && <MissionLine view={view} onClick={() => setOverlay({ type: "mission" })} />}
-          <FastMenu open={menuOpen} setOpen={setMenuOpen} onTravel={travelTo} onDirect={openDirect} onChangeAvatar={() => { setMenuOpen(false); setOverlay({ type: "avatar" }) }} />
+          <FastMenu
+            open={menuOpen}
+            setOpen={setMenuOpen}
+            onTravel={travelTo}
+            onDirect={openDirect}
+            onChangeAvatar={() => { setMenuOpen(false); setOverlay({ type: "avatar" }) }}
+            onCard={(id) => { setMenuOpen(false); setOverlay({ type: "card", id }) }}
+          />
           {!overlay && !menuOpen && <ZoomControl level={prof.zoom ?? 1} onChange={(z) => gameCommands.setZoom(z)} />}
           {!overlay && !menuOpen && <ActionButton label={actionLabel} caption={target?.label ?? null} coarse={coarse} onPress={() => gameCommands.triggerAction()} />}
           {coarse && <JoystickView />}
@@ -325,6 +343,20 @@ export function GameStage({ active, opening = false }: GameStageProps) {
       {overlay?.type === "mission" && <MissionOverlay onClose={closeOverlay} onGoTo={travelTo} />}
 
       {overlay?.type === "event" && <EventPopup onClose={closeOverlay} />}
+
+      {overlay?.type === "card" && (overlay.id === null || getCard(overlay.id)) && (
+        <CardOverlay
+          card={overlay.id ? getCard(overlay.id)! : null}
+          onClose={closeOverlay}
+          onFind={(characterId) => {
+            setOverlay(null)
+            if (sceneId !== "overworld") {
+              pendingTravel.current = characterId
+              gameCommands.exitRoom()
+            } else gameCommands.goTo(characterId)
+          }}
+        />
+      )}
 
       {overlay?.type === "character" && getCharacter(overlay.id) && getSpace(getCharacter(overlay.id)!.spaceId) && (
         <CharacterOverlay

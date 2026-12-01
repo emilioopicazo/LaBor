@@ -79,3 +79,14 @@
 - **Cambiar el estado de un espacio toca**: `spaces.ts`, el generador del mapa
   (`interior` / `solid` + muros + POI INFO), JSON-LD de `index.html`, y la tabla,
   el párrafo y el FAQ de `/acerca/`. La prueba de humo verifica los cuatro.
+- **Una prueba de "se mueve" no puede medir una sola ventana corta**: Juan hace
+  pausas en cada parada de su ronda y la prueba falló por 0.1 px. Se sondea hasta
+  8 s y pasa en cuanto se movió.
+- **"Alcanzable" no es "pisable en un punto fijo"**: la carta junto al muro del
+  P02 se podía leer (radio 46 px) pero el punto de prueba caía dentro del muro.
+  La prueba busca cualquier punto pisable dentro del radio de lectura.
+- **Los beneficios se definen antes de publicarse**: la carta de descuento existe
+  como plantilla con `enabled: false`. No se publica ningún descuento, código o
+  condición que Emilio no haya dado.
+- **Los perfiles de personas reales no se inventan**: Adrián entró con aspecto y
+  frases neutros, marcado como provisional, hasta tener foto y personalidad.

@@ -36,7 +36,10 @@ export interface NpcSheet {
   id: string
   sheet: string
 }
-export const NPC_SHEETS: NpcSheet[] = [{ id: "juan", sheet: "/assets/characters/avatars/juan.png" }]
+export const NPC_SHEETS: NpcSheet[] = [
+  { id: "juan", sheet: "/assets/characters/avatars/juan.png" },
+  { id: "adrian", sheet: "/assets/characters/avatars/adrian.png" },
+]
 
 export const DEFAULT_AVATAR: AvatarId = "creativa"
 

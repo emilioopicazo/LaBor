@@ -142,7 +142,7 @@ menú no toca la misión.
 
 ## Interiores sin cambiar de escena (techo transparente)
 
-Los espacios disponibles (P02, P03, P04 y los tres módulos de la nave) se
+Los espacios que se recorren (P02, P04 y los tres módulos de la nave) se
 recorren **dentro del patio**: la huella es caminable, los muros bloquean y la
 puerta es un hueco. Al pisar la huella (`pointInPolygon` en cada frame), el
 contenedor del techo —relleno, lámina, nombre y estado— baja a alfa 0.08 en
@@ -154,8 +154,8 @@ la lámina. El techo es uno solo (a dos aguas) con la subdivisión en 3 módulos
 marcada en el piso, y
 la **carpa beduina** de la Nave 02 es un segundo techo (contenedor propio con
 postes que bloquean): se ve desde los otros módulos y se vuelve transparente solo
-cuando estás debajo. Al entrar se emite `space` y React muestra un aviso corto
-(nombre y m², una vez por espacio por sesión) y marca el espacio como visitado.
+cuando estás debajo. Al entrar se emite `space` y React marca el espacio como
+visitado (sin aviso en pantalla).
 El CTA de la ficha "CAMINAR AL PABELLÓN / A LA NAVE" lleva al letrero de adentro.
 
 **Pabellones 01 y 03: próxima apertura** (`status: "opening-soon"`, dic 2026):
@@ -166,19 +166,48 @@ CUANDO ABRA**. No se publica fecha ni quién abre. **Pabellón 04: reservado**
 (se sigue recorriendo; la ficha ofrece lista de espera). **Pabellón 02 y la
 nave: disponibles.**
 
-## Juan (personaje de MANNNO)
+## Personajes (Juan, Adrián)
 
-Juan trabaja para MANNNO y tiene carácter propio: consigue todo a mejor precio,
-sabe hacer de todo y siempre trae una solución. Vive en `src/data/people.ts`
-(`CHARACTERS`) y su hoja de sprites la genera `scripts/gen-avatar-placeholders.mjs`
-(`juan.png`: playera negra, jeans azules, pelo negro, sin accesorios: es un amigo
-que trabaja en MANNNO, no un albañil; no sale en el selector, se carga por
-`NPC_SHEETS`). En el patio hace una ronda frente a
-MANNNO; cuando el visitante se acerca se detiene, voltea y suelta una de sus
-frases en un globo (rota en secuencia). Es un interactuable que se mueve con él:
-**HABLAR** abre su ficha (`CharacterOverlay`) con un solo camino, **PREGUNTAR POR
-JUAN · WHATSAPP**, que escribe al número de MANNNO. Su rol va a crecer; hoy es
-presencia y carácter.
+Los personajes con nombre viven en `src/data/people.ts` (`CHARACTERS`): nombre,
+taller, rol, frases, botón y mensaje de WhatsApp. Su hoja de sprites la genera
+`scripts/gen-avatar-placeholders.mjs` (misma retícula que los avatares; no salen
+en el selector, se cargan por `NPC_SHEETS` en `data/avatars.ts`). En el patio
+hacen una ronda frente a su taller; cuando el visitante se acerca se detienen,
+voltean y sueltan una frase en un globo (rota en secuencia). Son interactuables
+que se mueven con ellos: **HABLAR** abre su ficha (`CharacterOverlay`) con un
+solo camino a WhatsApp, al número de su taller.
+
+- **Juan · MANNNO**: consigue todo a mejor precio, sabe hacer de todo y siempre
+  trae una solución. Playera negra, jeans azules, pelo negro, sin accesorios: es
+  un amigo que trabaja en MANNNO, no un albañil.
+- **Adrián · CONTRASTE**: socio de CONTRASTE ATELIER. **Perfil provisional**
+  (aspecto y frases neutros) hasta tener su foto y personalidad.
+
+Agregar a alguien: una entrada en `CHARACTERS`, una paleta en el generador
+(`node scripts/gen-avatar-placeholders.mjs`), su hoja en `NPC_SHEETS` y su
+ronda en `ROUNDS` (`OverworldScene.ts`). No inventar rasgos: solo lo que Emilio
+dé de cada persona.
+
+## Cartas escondidas (easter eggs)
+
+`src/data/cards.ts` (`CARDS`). Son cartitas tiradas en el piso, sin baliza ni
+animación: se encuentran caminando; cerca aparece **LEER**. Cada una abre una
+carta de papel (`CardOverlay`) y se guarda en el perfil (`cards[]`). Tipos:
+
+- `message`: un mensaje, con botón opcional (Maps, WhatsApp de un espacio).
+- `music`: prende la música del patio y la desbloquea en el menú.
+- `errand`: un encargo; se cumple al platicar con un personaje (`meet`), y la
+  carta puede llevarte hasta él.
+- `code`: un beneficio con código que se menciona por WhatsApp.
+
+El MENÚ muestra la sección **CARTAS** solo cuando ya se encontró alguna (no
+delata que existen) y, al juntarlas todas, la carta final (`FINAL_CARD`).
+
+Agregar una carta: una entrada en `CARDS` con su posición en px de mundo
+(48 px = 1 m) en un punto pisable; la prueba de humo verifica que todas se
+alcancen. `enabled: false` = definida pero no publicada: así está la plantilla
+de beneficio. **Nunca publicar un descuento que Emilio no haya definido** (qué
+se da, dónde y hasta cuándo).
 
 ## Comercial
 
@@ -381,6 +410,7 @@ src/
   game/minigames/{contract,tictactoe,cut,connectfour,rhythm,memory,balance}.ts
   game/world/sundial.ts              ← la sombra de LA HORA sigue al sol real de Tulum
   data/{spaces,rooms,missions,avatars,assets,music}.ts
+  data/{people,cards}.ts             ← personajes con nombre / cartas escondidas
   game/audio.ts                      ← música de recompensa (se estrena al terminar la pieza)
   components/game/GameStage.tsx      ← monta Phaser + HUD + overlays
   components/hud/*                   ← chip, línea de misión, acción, joystick, hint, debug
@@ -393,7 +423,7 @@ src/
 
 `tests/smoke.mjs` (Playwright) recorre el sitio construido de punta a punta:
 intro, selector, estados, geometría (qué se pisa y qué no), techos, fichas,
-Juan, zoom, tap-to-walk, pellizco, menú, ciclo de vida del evento con reloj fijo
+Juan, Adrián, cartas escondidas, zoom, tap-to-walk, pellizco, menú, ciclo de vida del evento con reloj fijo
 y `/acerca/`. Vive en el repo para no perderse al reiniciar el contenedor.
 
 ```

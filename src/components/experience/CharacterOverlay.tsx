@@ -1,5 +1,6 @@
-import { useMemo } from "react"
+import { useEffect, useMemo } from "react"
 import { characterLink } from "../../data/leads"
+import { profile } from "../../game/profile"
 import type { Character } from "../../data/people"
 import type { WorkshopSpace } from "../../data/spaces"
 import { AvatarSprite } from "./AvatarSprite"
@@ -18,7 +19,11 @@ interface CharacterOverlayProps {
  */
 export function CharacterOverlay({ character, space, onClose, onViewSpace }: CharacterOverlayProps) {
   const short = space.shortName ?? space.name
-  const wa = characterLink(space, character.name)
+  const wa = characterLink(space, character.ask)
+  // ya lo conoces: cumple los encargos de las cartas que piden platicar con él
+  useEffect(() => {
+    profile.markMet(character.id)
+  }, [character.id])
   // una frase por apertura (no cambia mientras la hoja está abierta)
   const quote = useMemo(() => character.lines[Math.floor(Math.random() * character.lines.length)], [character])
   return (
@@ -50,7 +55,7 @@ export function CharacterOverlay({ character, space, onClose, onViewSpace }: Cha
         <div className="overlay__cta-row">
           {wa && (
             <a className="overlay__cta overlay__cta--primary overlay__cta--wa" href={wa} target="_blank" rel="noreferrer">
-              PREGUNTAR POR {character.name.toUpperCase()} · WHATSAPP
+              {character.cta}
             </a>
           )}
           <button type="button" className="overlay__cta overlay__cta--plain" onClick={() => onViewSpace(space.id)}>

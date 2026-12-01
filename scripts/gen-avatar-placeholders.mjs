@@ -1,5 +1,5 @@
 // ============================================================
-// LA BOR — sheets placeholder de los 5 avatares + JUAN (16×28 × 12 frames)
+// LA BOR — sheets placeholder de los 5 avatares + personajes (JUAN, ADRIÁN) (16×28 × 12 frames)
 // Genera public/assets/characters/avatars/<id>.png (64×84): 4 columnas
 // (idle, walk-1, walk-2, walk-3) × 3 filas (DOWN, UP, SIDE-derecha).
 // Sin dependencias: codificador PNG mínimo con zlib.
@@ -263,6 +263,8 @@ const PALETTES = {
   "nomada-nocturno": { H: "#141312", S: "#b98a68", E: "#1b1a18", T: "#1e1d1c", t: "#111010", B: "#2c2b2a", b: "#1c1b1a", F: "#0f0e0d", A: "#3a3937", G: "#0b0b0a", M: "#c9b18f" },
   // personaje no jugable: Juan, de MANNNO (no aparece en el selector). Playera negra, jeans azules, pelo negro.
   juan: { H: "#141312", S: "#a8754f", E: "#1b1a18", T: "#1f1e1d", t: "#121110", B: "#3f5f8a", b: "#2e486c", F: "#2a2622", A: "#1f1e1d", G: "#1b1a18", M: "#c9c6c2" },
+  // Adrián, socio de CONTRASTE. PROVISIONAL (cara genérica, camisa clara, pantalón oscuro) hasta tener su foto.
+  adrian: { H: "#2a211b", S: "#c39a78", E: "#1b1a18", T: "#d9d7d4", t: "#bdbbb7", B: "#2f2e31", b: "#1f1e21", F: "#1a1917", A: "#d9d7d4", G: "#1b1a18", M: "#c9c6c2" },
 }
 
 // ---- PNG mínimo ---------------------------------------------------------
