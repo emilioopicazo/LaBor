@@ -204,10 +204,14 @@ El MENÚ muestra la sección **CARTAS** solo cuando ya se encontró alguna (no
 delata que existen) y, al juntarlas todas, la carta final (`FINAL_CARD`).
 
 Agregar una carta: una entrada en `CARDS` con su posición en px de mundo
-(48 px = 1 m) en un punto pisable; la prueba de humo verifica que todas se
-alcancen. `enabled: false` = definida pero no publicada: así está la plantilla
-de beneficio. **Nunca publicar un descuento que Emilio no haya definido** (qué
-se da, dónde y hasta cuándo).
+(48 px = 1 m); la prueba de humo camina desde el ingreso hasta cada una y la
+abre. **Nunca publicar un descuento que Emilio no haya definido** (qué se da,
+dónde y hasta cuándo), y tampoco dejarlo escrito "apagado": todo lo que está en
+`CARDS` viaja en el JS público aunque lleve `enabled: false`.
+
+Viaje rápido hacia un personaje (tocarlo, o "IR CON…" desde una carta): el
+personaje espera quieto mientras vas hacia él y el visitante se detiene a
+distancia de plática (`TALK_DISTANCE_PX`), no encima.
 
 ## Comercial
 
@@ -423,7 +427,8 @@ src/
 
 `tests/smoke.mjs` (Playwright) recorre el sitio construido de punta a punta:
 intro, selector, estados, geometría (qué se pisa y qué no), techos, fichas,
-Juan, Adrián, cartas escondidas, zoom, tap-to-walk, pellizco, menú, ciclo de vida del evento con reloj fijo
+Juan, Adrián, cartas escondidas (ruta real a cada una, carta final, "IR CON
+JUAN"), techos al volver de un taller, zoom, tap-to-walk, pellizco, menú, ciclo de vida del evento con reloj fijo
 y `/acerca/`. Vive en el repo para no perderse al reiniciar el contenedor.
 
 ```

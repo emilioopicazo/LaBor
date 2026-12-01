@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react"
+import { useEffect, useMemo, useRef } from "react"
 import { characterLink } from "../../data/leads"
 import { profile } from "../../game/profile"
 import type { Character } from "../../data/people"
@@ -21,8 +21,10 @@ export function CharacterOverlay({ character, space, onClose, onViewSpace }: Cha
   const short = space.shortName ?? space.name
   const wa = characterLink(space, character.ask)
   // ya lo conoces: cumple los encargos de las cartas que piden platicar con él
+  const closeRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     profile.markMet(character.id)
+    closeRef.current?.focus()
   }, [character.id])
   // una frase por apertura (no cambia mientras la hoja está abierta)
   const quote = useMemo(() => character.lines[Math.floor(Math.random() * character.lines.length)], [character])
@@ -32,7 +34,7 @@ export function CharacterOverlay({ character, space, onClose, onViewSpace }: Cha
       <article className="overlay__panel person__panel">
         <header className="overlay__header">
           <p className="overlay__kicker">{short}</p>
-          <button type="button" className="overlay__close" onClick={onClose} aria-label="Cerrar">
+          <button ref={closeRef} type="button" className="overlay__close" onClick={onClose} aria-label="Cerrar">
             ×
           </button>
         </header>

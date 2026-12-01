@@ -32,6 +32,7 @@ import {
   baseZoomFor,
   clampUserZoom,
   isMapDebug,
+  TALK_DISTANCE_PX,
 } from "./config"
 import { Joystick } from "./Joystick"
 
@@ -500,6 +501,28 @@ export abstract class WorldScene extends Phaser.Scene implements GameCommands {
     this.marker.clear()
   }
 
+  /** destino del viaje rápido en curso (los personajes lo esperan quietos) */
+  protected get travelTargetId(): string | null {
+    return this.fastTravel
+  }
+
+  /**
+   * Fin del viaje rápido. El destino manda: si quedó a su alcance, la acción es
+   * suya aunque haya otro interactuable más cerca (p. ej. una carta junto a Juan).
+   */
+  private finishTravel() {
+    const id = this.fastTravel
+    this.fastTravel = null
+    if (!id) return
+    const goal = this.interactables.find((i) => i.id === id)
+    if (goal && goal.id !== this.current?.id && dist(this.px, this.py, goal.x, goal.y) <= goal.radius + 12) {
+      this.current = goal
+      gameEvents.emit("action", { target: goal })
+      this.applyMarkers()
+    }
+    gameEvents.emit("arrived", { targetId: id })
+  }
+
   private drawMarker(t: Vec) {
     this.marker.clear()
     this.marker.lineStyle(2, PALETTE.paper, 0.9)
@@ -541,17 +564,19 @@ export abstract class WorldScene extends Phaser.Scene implements GameCommands {
           vy = ky / l
           this.cancelPath()
         } else if (this.path.length > 0) {
+          const goal = this.fastTravel ? this.interactables.find((i) => i.id === this.fastTravel) : undefined
           const next = this.path[0]
           const d = dist(this.px, this.py, next.x, next.y)
-          if (d < 4) {
+          if (goal?.kind === "person" && dist(this.px, this.py, goal.x, goal.y) <= TALK_DISTANCE_PX) {
+            // llegó a distancia de plática: se detiene frente al personaje, no encima
+            this.path = []
+            this.marker.clear()
+            this.finishTravel()
+          } else if (d < 4) {
             this.path.shift()
             if (this.path.length === 0) {
               this.marker.clear()
-              if (this.fastTravel) {
-                const id = this.fastTravel
-                this.fastTravel = null
-                gameEvents.emit("arrived", { targetId: id })
-              }
+              this.finishTravel()
             }
           } else {
             vx = (next.x - this.px) / d

@@ -10,6 +10,8 @@ export const FAST_TRAVEL_MULT = 2.6
 /** toque lejano en el piso: el trayecto largo se recorre a paso vivo */
 export const TAP_BOOST_MULT = 1.45
 export const TAP_BOOST_MIN_PX = 520
+/** el viaje rápido hacia un personaje se detiene a esta distancia (px): no se le encima */
+export const TALK_DISTANCE_PX = 58
 /** radio del colisionador de pies (≈ 0.33 m) */
 export const PLAYER_RADIUS = 16
 export const PLAYER_SCALE = 3

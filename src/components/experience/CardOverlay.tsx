@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react"
 import { FINAL_CARD, LIVE_CARDS, codeLink, type SecretCard } from "../../data/cards"
 import { getCharacter } from "../../data/people"
 import { music, useMusic } from "../../game/audio"
@@ -29,6 +30,11 @@ export function CardOverlay({ card, onClose, onFind }: CardOverlayProps) {
   const title = card ? card.title : FINAL_CARD.title
   const body = card ? (done && card.doneBody ? card.doneBody : card.body) : FINAL_CARD.body
   const link = card ? card.cta : FINAL_CARD.cta
+  // el foco entra a la carta (teclado y lector de pantalla), como en las fichas
+  const closeRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    closeRef.current?.focus()
+  }, [card?.id])
 
   return (
     <div className="popup letter" role="dialog" aria-modal="true" aria-label={`Carta: ${title}`}>
@@ -60,7 +66,7 @@ export function CardOverlay({ card, onClose, onFind }: CardOverlayProps) {
               {link.label}
             </a>
           )}
-          <button type="button" className="letter__close" onClick={onClose}>
+          <button ref={closeRef} type="button" className="letter__close" onClick={onClose}>
             GUARDAR CARTA
           </button>
         </div>

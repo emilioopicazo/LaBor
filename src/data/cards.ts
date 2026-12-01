@@ -5,10 +5,10 @@
 // encargo, algo que prende la música o un camino a WhatsApp.
 //
 // Para agregar una: una entrada aquí con su posición en px de mundo
-// (48 px = 1 m; debe ser pisable: la prueba de humo lo verifica).
-// `enabled: false` = definida pero NO publicada (p. ej. un beneficio
-// cuyo detalle todavía no confirma Emilio: nunca publicar descuentos
-// inventados).
+// (48 px = 1 m; la prueba de humo camina hasta cada una y la abre).
+// `enabled: false` la saca del juego, pero su texto sigue viajando en el
+// JS público: lo que no está definido (un descuento, un código) no se
+// escribe aquí ni apagado. Nunca publicar beneficios inventados.
 // ============================================================
 
 import { getSpace, CONTACT, whatsappLink } from "./spaces"
@@ -86,18 +86,10 @@ export const CARDS: SecretCard[] = [
     body: "Imagina aquí tu taller.",
     ...(P02 ? { cta: { label: "ME INTERESA EL PABELLÓN 02", href: interestLink(P02) } } : {}),
   },
-  {
-    // PLANTILLA de beneficio: NO publicada. Emilio define qué se da y con qué condiciones;
-    // entonces se llena `body`, se confirma `code` y se pone enabled: true.
-    id: "beneficio-plantilla",
-    x: 700,
-    y: 700,
-    kind: "code",
-    title: "CARTA CON SORPRESA",
-    body: "(por definir: qué se obtiene, dónde y hasta cuándo)",
-    code: "LABOR",
-    enabled: false,
-  },
+  // BENEFICIO (kind "code"): todavía no hay ninguno. No se deja ni como plantilla
+  // apagada, porque todo lo que está en este arreglo viaja en el JS público.
+  // Cuando Emilio defina qué se da, dónde y hasta cuándo, se agrega así:
+  //   { id: "beneficio", x: …, y: …, kind: "code", title: "…", body: "…", code: "…" }
 ]
 
 /** cartas publicadas */

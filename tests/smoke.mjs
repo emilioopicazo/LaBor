@@ -15,7 +15,8 @@ const [vp = "390x844"] = process.argv.slice(2)
 const [W, H] = vp.split("x").map(Number)
 const M = 48
 const GL = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
-const PROFILE = { version: 1, avatarId: "creativa", completed: {}, seenControls: true, visited: [], cards: [], met: [] }
+// perfil como lo tiene guardado quien ya había visitado el sitio: SIN los campos nuevos (cards, met)
+const PROFILE = { version: 1, avatarId: "creativa", completed: {}, seenControls: true, visited: [] }
 
 const browser = await chromium.launch({ executablePath: process.env.LABOR_CHROMIUM ?? "/opt/pw-browsers/chromium", args: GL })
 const results = []
@@ -185,15 +186,7 @@ await t.closeSheet()
 
 // ---------- 3c · cartas escondidas ----------
 st = await t.state()
-check("5 cartas en el mapa (la plantilla no se publica)", st.cards.length === 5 && !st.cards.some((c) => c.id.includes("plantilla")) && st.cards.every((c) => !c.read), JSON.stringify(st.cards.map((c) => c.id)))
-// alcanzable = hay dónde pararse dentro de su radio de lectura (46 px)
-const sinAlcance = []
-for (const c of st.cards) {
-  let ok = false
-  for (const [dx, dy] of [[0, 0], [30, 0], [-30, 0], [0, 30], [0, -30], [22, 22], [-22, 22], [22, -22], [-22, -22]]) ok = ok || (await t.canStand(c.x + dx, c.y + dy))
-  if (!ok) sinAlcance.push(c.id)
-}
-check("todas las cartas son alcanzables", sinAlcance.length === 0, sinAlcance.join(","))
+check("5 cartas en el mapa, sin leer", st.cards.length === 5 && st.cards.every((c) => !c.read), JSON.stringify(st.cards.map((c) => c.id)))
 const readCard = async (id) => { const c = (await t.state()).cards.find((k) => k.id === id); await t.teleport(c.x + 24, c.y + 18, 700); return (await t.state()).current?.id }
 check("junto a la carta aparece LEER", (await readCard("arbol")) === "card-arbol" && ((await t.page.locator(".action__button").textContent()) ?? "").includes("LEER"))
 await t.shot("carta-en-el-piso")
@@ -248,6 +241,56 @@ await t.shot("menu")
 await t.tap(".menu__close"); await t.page.waitForTimeout(300)
 check("sin errores JS al final del recorrido", t.errors.length === 0, t.errors.join(" | "))
 await t.ctx.close()
+
+// ---------- 5b · cartas: se llega caminando a todas, carta final, IR CON JUAN, techos al volver de un cuarto ----------
+{
+  const c = await open(); await c.enter()
+  let s = await c.state()
+  const ids = s.cards.map((k) => k.id)
+  const abiertas = []
+  for (const id of ids) {
+    // desde el ingreso, por ruta real: al llegar se abre sola (LEER)
+    await c.teleport(32.7 * M, 27.35 * M, 400)
+    await c.goTo(`card-${id}`)
+    if (await c.waitFor(() => c.page.locator(".letter__paper").isVisible(), 20000)) {
+      abiertas.push(id)
+      await c.page.waitForTimeout(350)
+      await c.tap(".letter__close"); await c.page.waitForTimeout(350)
+    }
+  }
+  check("se llega caminando a todas las cartas y se abren", abiertas.length === ids.length && ids.length === 5, `abiertas: ${abiertas.join(",")} de ${ids.join(",")}`)
+  // carta final en el menú
+  await c.tap(".hud__menu-button"); await c.waitFor(() => c.page.locator(".menu__panel").isVisible(), 3000); await c.page.waitForTimeout(500)
+  let m = (await c.page.locator(".menu__panel").textContent()) ?? ""
+  check("menú con todas las cartas: 5 DE 5 y carta final", m.includes("CARTAS · 5 DE 5") && m.includes("LAS TIENES TODAS") && m.includes("CARTA FINAL"), m.slice(m.indexOf("CARTAS"), m.indexOf("CARTAS") + 200))
+  // IR CON JUAN desde lejos (el visitante quedó en la última carta; Juan sigue en su ronda)
+  await c.page.locator(".menu__item", { hasText: "ENCARGO" }).first().click()
+  await c.waitFor(() => c.page.locator(".letter__paper").isVisible(), 5000); await c.page.waitForTimeout(400)
+  s = await c.state()
+  const lejos = Math.hypot(s.player.x - s.characters.juan.x, s.player.y - s.characters.juan.y)
+  await c.page.locator(".letter__cta", { hasText: "IR CON JUAN" }).click()
+  const fichaJuan = await c.waitFor(async () => (await c.page.locator(".person__panel").isVisible()) && ((await c.page.locator(".person__panel").textContent()) ?? "").includes("JUAN"), 25000)
+  s = await c.state()
+  const cerca = Math.hypot(s.player.x - s.characters.juan.x, s.player.y - s.characters.juan.y)
+  check("IR CON JUAN desde lejos: llega y abre su ficha, sin encimarse", fichaJuan && lejos > 400 && cerca > 30 && cerca < 92, `de ${Math.round(lejos)} px a ${Math.round(cerca)} px`)
+  if (fichaJuan) { await c.closeSheet() }
+  check("encargo cumplido al platicar con Juan", (await c.page.evaluate(() => JSON.parse(localStorage.getItem("labor.profile.v1")).met)).includes("juan"))
+  // entrar a un taller y volver: los techos del patio se vuelven a dibujar
+  await c.page.evaluate(() => window.__LABOR__.game.scene.getScene("overworld").enterRoom("veta-room"))
+  const enCuarto = await c.waitFor(async () => { const k = await c.state(); return !!k && !Array.isArray(k.roofs) }, 10000)
+  await c.page.waitForTimeout(700)
+  await c.page.evaluate(() => window.__LABOR__.game.scene.getScene("room").exitRoom())
+  const dePatio = await c.waitFor(async () => { const k = await c.state(); return !!k && Array.isArray(k.roofs) }, 10000)
+  await c.page.waitForTimeout(900)
+  s = await c.state()
+  check("al volver de un taller los techos siguen ahí", enCuarto && dePatio && s.roofs.length === 3 && s.roofs.every((r) => r.alive && r.alpha === 1) && s.tentAlpha === 1 && !!s.characters.juan && s.cards.length === 5, JSON.stringify({ enCuarto, dePatio, roofs: s.roofs, tent: s.tentAlpha }))
+  await c.shot("patio-tras-taller")
+  // el JS público no trae beneficios sin definir
+  const js = await c.page.evaluate(async () => { const src = [...document.scripts].map((x) => x.src).find((x) => /assets\/index-.*\.js/.test(x)); return src ? await (await fetch(src)).text() : "" })
+  check("el JS público no trae plantillas de beneficio", js.length > 1000 && !js.includes("CARTA CON SORPRESA") && !js.includes("MI CÓDIGO: LABOR") && !/code:"LABOR"/.test(js))
+  check("sin errores JS (cartas y taller)", c.errors.length === 0, c.errors.join(" | "))
+  await c.ctx.close()
+}
 
 // ---------- 6 · ciclo de vida del evento (reloj fijo) ----------
 {

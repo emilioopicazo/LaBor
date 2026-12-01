@@ -255,6 +255,13 @@ export class OverworldScene extends WorldScene {
       else interactables.push({ id: p.id, kind: "poi", action: p.action, label: p.label, x: p.x, y: p.y, radius: p.radius })
       approach[p.id] = nearestStandable(p.x, p.y + 30, PLAYER_RADIUS, geo, p.radius + 60)
     })
+    // la escena se reinicia al volver de un cuarto: los contenedores de techo de la
+    // corrida anterior ya están destruidos (si se reutilizan, los techos no se dibujan)
+    this.roofs.clear()
+    this.tent = null
+    this.insideKey = null
+    this.insideSpaceId = null
+    this.underTent = false
     // personajes del patio: interactuables que se mueven con ellos (posición actualizada en cada frame)
     this.walkerIts.clear()
     CHARACTERS.forEach((who) => {
@@ -786,6 +793,11 @@ export class OverworldScene extends WorldScene {
         this.placeWalker(w)
         return
       }
+      if (this.travelTargetId === w.id) {
+        // van hacia él (toque o "IR CON…"): espera donde está para que lo alcancen
+        this.walkerFrame(w, false)
+        return
+      }
       if (this.reducedMotion) return
       if (w.wait > 0) {
         w.wait -= dt
@@ -1003,7 +1015,7 @@ export class OverworldScene extends WorldScene {
       bazaarCaption: this.bazaarCaption?.text ?? null,
       bazaar: { stage: this.bazaarStage, stalls: this.stalls },
       inside: { key: this.insideKey, spaceId: this.insideSpaceId, underTent: this.underTent },
-      roofs: [...this.roofs.entries()].map(([key, c]) => ({ key, alpha: Math.round(c.alpha * 100) / 100 })),
+      roofs: [...this.roofs.entries()].map(([key, c]) => ({ key, alpha: Math.round(c.alpha * 100) / 100, alive: c.active && !!c.scene })),
       tentAlpha: this.tent ? Math.round(this.tent.alpha * 100) / 100 : null,
     }
   }

@@ -85,8 +85,22 @@
 - **"Alcanzable" no es "pisable en un punto fijo"**: la carta junto al muro del
   P02 se podía leer (radio 46 px) pero el punto de prueba caía dentro del muro.
   La prueba busca cualquier punto pisable dentro del radio de lectura.
-- **Los beneficios se definen antes de publicarse**: la carta de descuento existe
-  como plantilla con `enabled: false`. No se publica ningún descuento, código o
-  condición que Emilio no haya dado.
+- **Los beneficios se definen antes de publicarse, y lo apagado también se
+  publica**: dejé una plantilla de descuento con `enabled: false` y un código de
+  ejemplo; no salía en el juego pero viajaba en el JS público. Lo que no está
+  definido no se escribe en los datos, ni apagado.
 - **Los perfiles de personas reales no se inventan**: Adrián entró con aspecto y
   frases neutros, marcado como provisional, hasta tener foto y personalidad.
+
+- **Estado de instancia de una escena Phaser sobrevive a `scene.start`**: el
+  `Map` de contenedores de techo no se limpiaba y, al volver de un taller, los
+  techos nuevos se agregaban a contenedores ya destruidos: el patio quedaba sin
+  techos. Todo lo que guarde objetos de juego se reinicia al construir el mundo,
+  y la prueba de humo ahora entra y sale de un taller.
+- **Un viaje rápido hacia algo que se mueve apunta a donde estaba**: "IR CON
+  JUAN" llegaba al punto viejo y no abría su ficha. El personaje espera mientras
+  es el destino, y al llegar la acción es del destino aunque haya otra cosa más
+  cerca.
+- **La prueba tiene que usar el perfil que tiene la gente**: el fixture llevaba
+  los campos nuevos y dejó de probar la migración de perfiles guardados. El
+  perfil de prueba es el viejo, sin `cards` ni `met`.
