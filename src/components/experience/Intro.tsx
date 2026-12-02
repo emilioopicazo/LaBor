@@ -150,7 +150,7 @@ export function Intro({ ready, opening, hidden = false, onDone }: IntroProps) {
           </g>
         </svg>
 
-        <p className="plan__facts">CARPINTERÍA · HERRERÍA · JOYERÍA · PABELLONES Y NAVES EN RENTA</p>
+        <p className="plan__facts">CARPINTERÍA · HERRERÍA · JOYERÍA · PABELLONES · EVENTOS</p>
 
         <div className="plan__actions">
           <button type="button" className="plan__enter" disabled={!ready} onClick={enter}>
@@ -159,7 +159,7 @@ export function Intro({ ready, opening, hidden = false, onDone }: IntroProps) {
           </button>
           <a
             className="plan__link"
-            href={whatsappLink("Hola La Bor, quiero informes de los espacios en renta (pabellones y naves).")}
+            href={whatsappLink("Hola La Bor, quiero informes de los pabellones en renta y del espacio para eventos.")}
             target="_blank"
             rel="noreferrer"
             onPointerDown={(e) => e.stopPropagation()}

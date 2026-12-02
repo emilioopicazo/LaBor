@@ -10,7 +10,7 @@ import { AVATARS } from "../../data/avatars"
 import { eventSoonLabel, eventTimeLabel, isEventMounted, nextEvent, type LaborEvent } from "../../data/events"
 import { LIVE_CARDS } from "../../data/cards"
 import { CHARACTERS } from "../../data/people"
-import { OPENING_LABEL, getSpace } from "../../data/spaces"
+import { OPENING_LABEL, VENUE_ACTION, VENUE_LABEL, VENUE_SUBLABEL, getSpace } from "../../data/spaces"
 import { gameEvents, type Interactable } from "../bridge"
 import { boundsOf, type BuildingDef, type OverworldMap, type PropDef, type Rect, type Vec } from "../map/tiled"
 import { nearestStandable, pointInPolygon } from "../world/collision"
@@ -67,7 +67,7 @@ const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   color: "#141315",
 }
 
-/** carpa beduina en el centro de la Nave 02: doble techo (lona bajo la lámina de 7 m) */
+/** carpa beduina dentro de la nave: doble techo (lona bajo la lámina de 7 m) */
 const TENT = {
   cx: 970,
   cy: 1727,
@@ -201,7 +201,7 @@ export class OverworldScene extends WorldScene {
       // muros de los interiores + huellas de edificios cerrados dentro del área caminable (P03)
       blocked: [...map.obstacleRects, ...map.solidRects],
     }
-    // postes de la carpa beduina (Nave 02): se camina alrededor
+    // postes de la carpa beduina (nave): se camina alrededor
     TENT.poles.forEach(([dx, dy], i) => geo.obstacles.push({ id: `tent-pole-${i}`, x: TENT.cx + dx, y: TENT.cy + dy, r: TENT.poleR }))
     // bazar montado: los puestos bloquean el paso (la mesa, no el toldo)
     this.stalls = []
@@ -410,15 +410,16 @@ export class OverworldScene extends WorldScene {
       g.setDepth(-1)
     })
 
-    // POIs de interiores: una placa "INFO" en la losa (los del patio no llevan marca en el piso)
+    // POIs de interiores: una placa en la losa con su acción ("INFO" / "MÁS INFO"); los del patio no llevan marca en el piso
     map.pois.forEach((p) => {
       if (!p.spaceId) return
+      const t = this.add.text(p.x, p.y, p.action, { ...TEXT_STYLE, fontSize: "10px", color: "#ecebe9", letterSpacing: 3 })
+      t.setOrigin(0.5).setDepth(-0.5).setResolution(2)
+      const w = Math.max(52, Math.ceil(t.width) + 20)
       const g = this.add.graphics()
       g.fillStyle(INK, 0.85)
-      g.fillRoundedRect(p.x - 26, p.y - 12, 52, 24, 5)
+      g.fillRoundedRect(p.x - w / 2, p.y - 12, w, 24, 5)
       g.setDepth(-1)
-      const t = this.add.text(p.x, p.y, "INFO", { ...TEXT_STYLE, fontSize: "10px", color: "#ecebe9", letterSpacing: 3 })
-      t.setOrigin(0.5).setDepth(-0.5).setResolution(2)
     })
 
     // props (sprites desde datos del mapa)
@@ -475,7 +476,7 @@ export class OverworldScene extends WorldScene {
 
     // techo: en los interiores va sobre el visitante (contenedor que se desvanece al entrar);
     // en los demás edificios es la propia huella, bajo el visitante.
-    // La nave (grupo) pinta su techo completo en renderNaveRoof; aquí solo van sus letreros.
+    // La nave (grupo) pinta su techo completo en renderNaveRoof; aquí solo va su letrero.
     const layer: Phaser.GameObjects.GameObject[] = []
     if (!b.group) {
       const r = b.bounds
@@ -515,6 +516,16 @@ export class OverworldScene extends WorldScene {
         const soon = this.add.text(cx, cy, b.label, { ...TEXT_STYLE, fontSize: "13px", color: "#ecebe9", letterSpacing: 3, backgroundColor: "#2a292c" })
         soon.setOrigin(0.5).setPadding(12, 6, 12, 6).setAlpha(0.9).setResolution(2)
         layer.push(soon)
+      } else if (space.type === "venue") {
+        // la nave: un solo letrero grande sobre el agua norte del techo (la que da al patio)
+        const ny = b.bounds.y + b.bounds.height * 0.27
+        const title = this.add.text(cx, ny - 16, VENUE_LABEL, { ...TEXT_STYLE, fontSize: "28px", color: style.text, letterSpacing: 3, align: "center" })
+        title.setOrigin(0.5).setResolution(2)
+        const sub = this.add.text(cx, ny + 16, VENUE_SUBLABEL, { ...TEXT_STYLE, fontSize: "14px", color: "#5d5a60", letterSpacing: 4, align: "center" })
+        sub.setOrigin(0.5).setResolution(2)
+        const more = this.add.text(cx, ny + 46, VENUE_ACTION, { ...TEXT_STYLE, fontSize: "11px", color: "#ecebe9", letterSpacing: 3, backgroundColor: "#2a292c" })
+        more.setOrigin(0.5).setPadding(10, 4, 10, 4).setResolution(2)
+        layer.push(title, sub, more)
       } else {
         const size = b.bounds.width < 300 ? 15 : 19
         const commercial = space.type === "available"
@@ -537,7 +548,7 @@ export class OverworldScene extends WorldScene {
     else layer.forEach((o, i) => (o as unknown as Phaser.GameObjects.Components.Depth).setDepth(-5 + i * 0.1))
   }
 
-  /** piso, subdivisión pre armada y señal de salida de un interior (bajo el visitante) */
+  /** piso de un interior (bajo el visitante) */
   private renderInterior(b: BuildingDef) {
     const m = this.map.pxPerMeter
     const r = b.bounds
@@ -550,20 +561,10 @@ export class OverworldScene extends WorldScene {
     for (let y = r.y + 2 * m; y < r.y + r.height; y += 2 * m) g.lineBetween(r.x, y, r.x + r.width, y)
     g.setDepth(-6)
 
-    // la nave es una sola: la subdivisión en 3 módulos va marcada en el piso con una línea discontinua y columnas
-    if (b.group === "nave" && b.spaceId !== "nave-03") {
-      const d = this.add.graphics().setDepth(-5.8)
-      d.lineStyle(3, 0x6b6970, 0.7)
-      const len = r.height - 20
-      const n = Math.max(1, Math.floor(len / 14))
-      for (let i = 0; i < n; i += 2) d.lineBetween(r.x, r.y + 10 + (len * i) / n, r.x, r.y + 10 + (len * Math.min(n, i + 1)) / n)
-      d.fillStyle(WALL, 1)
-      for (let y = r.y + 1.0 * m; y < r.y + r.height; y += 4 * m) d.fillRect(r.x - 6, y - 6, 12, 12)
-    }
-    // los pabellones quedan lisos a propósito: planta libre, sin subdivisión dibujada
+    // todos quedan lisos a propósito: planta libre, sin subdivisión dibujada (la nave ya no se parte en módulos)
   }
 
-  /** techo único de la nave (lámina a dos aguas sobre los tres módulos) */
+  /** techo de la nave (lámina a dos aguas) */
   private renderNaveRoof() {
     const naves = this.map.buildings.filter((b) => b.group === "nave")
     if (naves.length === 0) return
@@ -601,7 +602,7 @@ export class OverworldScene extends WorldScene {
     g.lineStyle(3, 0x8f8c87, 1)
     g.lineBetween(x1, y1, x2, y1)
     under.push(g)
-    // van al fondo del contenedor: los letreros de cada módulo quedan encima
+    // van al fondo del contenedor: el letrero queda encima
     this.roofContainer("nave").addAt(under, 0)
   }
 
@@ -629,7 +630,7 @@ export class OverworldScene extends WorldScene {
     g.setDepth(-8.6)
   }
 
-  /** carpa beduina en la Nave 02: lona oscura con costuras, cuerdas y estacas; segundo techo bajo la lámina */
+  /** carpa beduina en la nave: lona oscura con costuras, cuerdas y estacas; segundo techo bajo la lámina */
   private renderTent() {
     const c = this.add.container(TENT.cx, TENT.cy).setDepth(TENT_DEPTH)
     const g = this.add.graphics()

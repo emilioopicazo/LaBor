@@ -47,7 +47,7 @@ export const CARDS: SecretCard[] = [
     body: "Hay más cartas escondidas en La Bor. Unas traen mensajes, otras encargos y una prende la música. Camina por todos lados.",
   },
   {
-    // bajo la carpa beduina de la Nave 02 (solo se ve cuando te metes debajo)
+    // bajo la carpa beduina de la nave (solo se ve cuando te metes debajo)
     id: "musica",
     x: 1010,
     y: 1700,

@@ -54,6 +54,8 @@ async function open({ seen = true, clock = null } = {}) {
   await t.page.waitForTimeout(2400)
   const plan = (await t.page.locator(".plan").textContent()) ?? ""
   check("intro: plano y sin precios/fechas/obra", (await t.page.locator(".plan__svg").count()) === 1 && !/\$|NOV|EN OBRA/i.test(plan))
+  const intro = (await t.page.locator(".entrance").textContent()) ?? ""
+  check("intro: un solo letrero de eventos, sin naves", plan.includes("RENTA PARA EVENTOS") && !/NAVE/i.test(intro) && intro.includes("PABELLONES · EVENTOS"), intro.replace(/\s+/g, " ").slice(0, 220))
   check("intro: estados en el plano (2 por abrir, 1 reservado)", (plan.match(/POR ABRIR/g) || []).length === 2 && (plan.match(/RESERVADO/g) || []).length === 1, plan.replace(/\s+/g, " ").slice(0, 160))
   await t.shot("intro")
   await t.page.locator(".plan__enter").click()
@@ -73,6 +75,7 @@ check("sin balizas", st.beacons.length === 0)
 const ids = st.interactables.map((i) => i.id)
 check("interiores sin botón de puerta; cerrados con puerta", !ids.includes("pabellon-02-door") && !ids.includes("pabellon-04-door") && ids.includes("pabellon-01-door") && ids.includes("pabellon-03-door"), ids.join(","))
 check("techos de interiores registrados", ["pabellon-04", "pabellon-02", "nave"].every((k) => st.roofs.some((r) => r.key === k && r.alpha === 1)) && !st.roofs.some((r) => r.key === "pabellon-03"), JSON.stringify(st.roofs))
+check("nave: un solo letrero (sin módulos NAVE 01–03)", ids.includes("nave-info") && !ids.some((i) => /^nave-0\d/.test(i)) && st.interactables.find((i) => i.id === "nave-info").action === "MÁS INFO", ids.filter((i) => i.startsWith("nave")).join(","))
 check("sin obra ni albañiles", st.npcs.length === 0 && st.workers === undefined, JSON.stringify(st.npcs))
 await t.shot("ingreso")
 
@@ -116,7 +119,7 @@ st = await t.state()
 check("P04: se entra y el techo se abre", st.inside.spaceId === "pabellon-04" && (st.roofs.find((r) => r.key === "pabellon-04")?.alpha ?? 1) < 0.12)
 await t.goTo("pabellon-04-info")
 txt = await t.sheet()
-check("ficha P04: reservado + lista de espera", txt.includes("RESERVADO · LISTA DE ESPERA") && txt.includes("AVISARME SI SE LIBERA") && !txt.includes("ME INTERESA") && !txt.includes("$"))
+check("ficha P04: reservado + lista de espera", txt.includes("RESERVADO · LISTA DE ESPERA") && txt.includes("AVISARME SI SE LIBERA") && txt.includes("VER 1 ESPACIO DISPONIBLE") && !txt.includes("ME INTERESA") && !txt.includes("$"), txt.replace(/\s+/g, " ").slice(0, 300))
 await t.shot("ficha-p04")
 await t.closeSheet()
 
@@ -133,8 +136,24 @@ for (const id of ["pabellon-01", "pabellon-03"]) {
 // nave + carpa
 await t.teleport(970, 1727, 1000)
 st = await t.state()
-check("nave 02: bajo la carpa, doble techo transparente", st.inside.spaceId === "nave-02" && st.inside.underTent && (st.roofs.find((r) => r.key === "nave")?.alpha ?? 1) < 0.12 && st.tentAlpha < 0.2)
+check("nave: bajo la carpa, doble techo transparente", st.inside.spaceId === "nave" && st.inside.underTent && (st.roofs.find((r) => r.key === "nave")?.alpha ?? 1) < 0.12 && st.tentAlpha < 0.2)
 await t.shot("nave-carpa")
+// la nave ya no se renta por módulos: un letrero "MÁS INFO" abre la ficha de renta para eventos
+{
+  const info = st.interactables.find((i) => i.id === "nave-info")
+  await t.teleport(info.x + 10, info.y + 34, 800)
+  st = await t.state()
+  const btn = ((await t.page.locator(".action__button").textContent()) ?? "").trim()
+  check("nave: junto al letrero aparece MÁS INFO", st.current?.id === "nave-info" && btn.includes("MÁS INFO"), `${st.current?.id} · ${btn}`)
+  await t.shot("nave-letrero")
+  await t.tap(".action__button")
+  txt = await t.sheet()
+  const wa = await t.page.locator(".overlay__panel a.overlay__cta--wa").first().getAttribute("href")
+  check("ficha de la nave: renta para eventos, MÁS INFO y contacto", txt.includes("RENTA PARA") && txt.includes("EVENTOS") && txt.includes("activaciones") && txt.includes("MÁS INFO · WHATSAPP") && txt.includes("+52 55 3037 4167") && wa.includes("wa.me/525530374167") && decodeURIComponent(wa).includes("evento"), txt.replace(/\s+/g, " ").slice(0, 240))
+  check("ficha de la nave: sin módulos, medidas, usos ni precios", !/NAVE 0|MÓDULO|M²|\$|ME INTERESA|PARA QUÉ LO USARÍAS|DISPONIBLE|QUEDA/i.test(txt), txt.replace(/\s+/g, " ").slice(0, 240))
+  await t.shot("ficha-nave")
+  await t.closeSheet()
+}
 
 // ---------- 3 · Juan ----------
 await t.teleport(20 * M, 20 * M, 300)
@@ -236,6 +255,7 @@ check("pellizco acerca", st.camera.userZoom > zb + 0.1, `${zb} → ${st.camera.u
 await t.tap(".hud__menu-button"); await t.waitFor(() => t.page.locator(".menu__panel").isVisible(), 3000); await t.page.waitForTimeout(600)
 txt = (await t.page.locator(".menu__panel").textContent()) ?? ""
 check("menú: estados y sin precios", txt.includes("ESPACIOS") && txt.includes("80 M² · DISPONIBLE") && txt.includes("42 M² · RESERVADO") && (txt.match(/PRÓXIMA APERTURA/g) || []).length === 2 && !/\$|EN OBRA|NOV/.test(txt), txt.slice(0, 260))
+check("menú: la nave es un solo renglón de eventos", txt.includes("RENTA PARA EVENTOSMÁS INFO") && !/NAVE 0|117 M²|95 M²/.test(txt) && (txt.match(/M² · DISPONIBLE/g) || []).length === 1, txt.slice(0, 260))
 check("menú: cartas encontradas y música desbloqueada por la carta", txt.includes("CARTAS · 3 DE 5") && txt.includes("PRENDE LA MÚSICA") && !txt.includes("SE DESBLOQUEA AL TERMINAR"), txt.slice(txt.indexOf("CARTAS"), txt.indexOf("CARTAS") + 160))
 await t.shot("menu")
 await t.tap(".menu__close"); await t.page.waitForTimeout(300)
@@ -316,6 +336,10 @@ await t.ctx.close()
   check("regreso: entra solo en < 8 s", Date.now() - t0 < 8000, `${Date.now() - t0} ms`)
   await r.page.goto(URL + "/acerca/", { waitUntil: "load" })
   const body = (await r.page.locator("body").innerText()) ?? ""
+  const html = await r.page.content()
+  check("/acerca/: la nave solo como renta para eventos", body.includes("RENTA PARA EVENTOS") && body.includes("MÁS INFO · WHATSAPP") && !/Nave 0\d|módulos? de nave|naves/i.test(html) && !/"name": "Nave/.test(html), (html.match(/[^.>]{0,40}naves?[^.<]{0,40}/gi) || []).slice(0, 4).join(" | "))
+  const home = await (await r.page.request.get(URL + "/")).text()
+  check("inicio: metadatos sin naves en renta", !/naves|Nave 0\d|nave en renta/i.test(home) && home.includes("Renta para eventos y activaciones"), (home.match(/[^.>]{0,40}naves?[^.<]{0,40}/gi) || []).slice(0, 4).join(" | "))
   check("/acerca/: estados, Juan y sin precios", (body.match(/PRÓXIMA APERTURA/g) || []).length === 2 && body.includes("RESERVADO") && body.includes("Juan") && !/\$\s?\d|EN OBRA|noviembre/i.test(body))
   await r.ctx.close()
 }

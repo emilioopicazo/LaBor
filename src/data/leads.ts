@@ -52,6 +52,15 @@ export function visitLink(space?: WorkshopSpace | null): string {
   return whatsappLink(`Hola La Bor, quiero agendar una visita ${what}. ¿Qué día y hora puedo ir?`)
 }
 
+/** la nave: renta para eventos y activaciones (se platica caso por caso) */
+export function venueLink(): string {
+  return whatsappLink("Hola La Bor, quiero más información para rentar el espacio para un evento o activación. Mi idea: ___ (fecha tentativa: ___).")
+}
+
+export function venueMail(): string {
+  return mailLink("Renta para eventos — La Bor", ["Hola La Bor,", "", "Quiero más información para rentar el espacio para un evento o activación.", "Mi idea:", "Fecha tentativa:", "", "Mi nombre:", "Mi teléfono:"].join("\n"))
+}
+
 /** información general */
 export function infoLink(): string {
   return whatsappLink("Hola La Bor, quiero información de los espacios disponibles: condiciones, plazos y disponibilidad.")

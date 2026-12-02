@@ -57,7 +57,7 @@ export function DebugPanel({ onTravel, onOpenMinigame }: DebugPanelProps) {
         ))}
       </div>
       <div className="debug-panel__row">
-        {["veta", "mannno", "contraste", "pabellon-01", "nave-02"].map((id) => (
+        {["veta", "mannno", "contraste", "pabellon-01", "nave"].map((id) => (
           <B key={id} label={`→ ${id}`} onClick={() => onTravel(id)} />
         ))}
         <B label="→ PIEZA" onClick={() => gameCommands.goTo("pieza-central")} />

@@ -104,3 +104,11 @@
 - **La prueba tiene que usar el perfil que tiene la gente**: el fixture llevaba
   los campos nuevos y dejó de probar la migración de perfiles guardados. El
   perfil de prueba es el viejo, sin `cards` ni `met`.
+- **Quitar una oferta toca diez lugares**: al dejar de rentar las naves por
+  módulos hubo que cambiar `spaces.ts`, el generador del mapa (edificio + POI),
+  el letrero del techo, la ficha, el menú, el intro, `rooms.ts`, las tres
+  descripciones meta, palabras clave, ofertas y FAQ del JSON-LD (duplicado en
+  `index.html` y `/acerca/`), la tabla y el FAQ visibles de `/acerca/`. La
+  prueba de humo busca "naves" en el HTML servido para que no quede ninguna.
+- **Un conteo con plural fijo se rompe cuando queda uno**: "VER 4 ESPACIOS
+  DISPONIBLES" pasó a "VER 1 ESPACIOS…" al salir las naves de la lista.

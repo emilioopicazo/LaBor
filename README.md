@@ -59,9 +59,9 @@ muro este, Calle 12 Sur; sin abertura en Cobá en el plano).
 
 Capas: `00_REFERENCE_PLAN` (imagen a 48 px/m, solo calibración),
 `PROPERTY_BOUNDARY` (con la abertura del INGRESO), `BUILDING_COLLISION` (VETA / MANNNO / franja sur / Pabellón 04 /
-CONTRASTE / Pabellones 01–03 / Naves 01–03, con propiedades `interior`,
-`construction`, `group`, `heightM`), `WALKABLE` (patio + pasillo del árbol +
-**interiores de P04, P02, P03 y la nave** + **Calle 12 Sur** completa: banqueta
+CONTRASTE / Pabellones 01–03 / la nave, con propiedades `interior`,
+`solid`, `group`, `heightM`), `WALKABLE` (patio + pasillo del árbol +
+**interiores de P04, P02 y la nave** + **Calle 12 Sur** completa: banqueta
 1.7 m y carril hasta x = 39 m), `DOORS`, `SPAWNS`, `POI` (pedestal, tablero,
 tótem y un punto `INFO` dentro de cada interior, con `spaceId`), `OBSTACLES`
 (círculos: tronco, pedestal…; **rectángulos: los muros de los interiores**, 0.3 m,
@@ -142,29 +142,36 @@ menú no toca la misión.
 
 ## Interiores sin cambiar de escena (techo transparente)
 
-Los espacios que se recorren (P02, P04 y los tres módulos de la nave) se
+Los espacios que se recorren (P02, P04 y la nave) se
 recorren **dentro del patio**: la huella es caminable, los muros bloquean y la
 puerta es un hueco. Al pisar la huella (`pointInPolygon` en cada frame), el
 contenedor del techo —relleno, lámina, nombre y estado— baja a alfa 0.08 en
 420 ms y se ve el interior: una losa lisa con juntas (a propósito ambigua: sin
-subdivisiones dibujadas) y una placa `INFO` en el piso que abre la ficha. No hay
-botón en la puerta ni balizas: se entra caminando. La nave está abierta al
-patio: no hay barda ni puertas en el frente, se entra por cualquier punto bajo
-la lámina. El techo es uno solo (a dos aguas) con la subdivisión en 3 módulos
-marcada en el piso, y
-la **carpa beduina** de la Nave 02 es un segundo techo (contenedor propio con
-postes que bloquean): se ve desde los otros módulos y se vuelve transparente solo
-cuando estás debajo. Al entrar se emite `space` y React marca el espacio como
-visitado (sin aviso en pantalla).
-El CTA de la ficha "CAMINAR AL PABELLÓN / A LA NAVE" lleva al letrero de adentro.
+subdivisiones dibujadas) y una placa en el piso (`INFO` / `MÁS INFO`) que abre
+la ficha. No hay botón en la puerta ni balizas: se entra caminando. La nave está
+abierta al patio: no hay barda ni puertas en el frente, se entra por cualquier
+punto bajo la lámina. La **carpa beduina** dentro de la nave es un segundo techo
+(contenedor propio con postes que bloquean): se vuelve transparente solo cuando
+estás debajo. Al entrar se emite `space` y React marca el espacio como visitado
+(sin aviso en pantalla). El CTA de la ficha "CAMINAR AL PABELLÓN / AL ESPACIO"
+lleva al letrero de adentro.
+
+**La nave: renta para eventos** (dic 2026). Ya no se renta por módulos (NAVE
+01–03 se eliminaron de datos, mapa, menú, intro, `/acerca/` y JSON-LD). Es un
+solo espacio (`id: "nave"`, `type: "venue"`) con **un** letrero grande en el
+techo —RENTA PARA EVENTOS · ACTIVACIONES Y MÁS · MÁS INFO— y una ficha mínima
+(`VenuePanel`): **MÁS INFO · WHATSAPP**, correo y el contacto a la vista. Sin
+medidas, sin usos, sin disponibilidad y sin precios: cada caso se platica. Los
+textos del letrero viven en `VENUE_LABEL` / `VENUE_SUBLABEL` / `VENUE_ACTION`
+(`spaces.ts`) y el mensaje en `venueLink()` (`leads.ts`).
 
 **Pabellones 01 y 03: próxima apertura** (`status: "opening-soon"`, dic 2026):
 terminados y ya tomados, por abrir. Van cerrados (P03 queda dentro del polígono
 caminable, así que su huella se bloquea con un rectángulo `solid` del mapa), el
 techo dice PRÓXIMA APERTURA y la puerta abre una ficha corta con **AVISARME
 CUANDO ABRA**. No se publica fecha ni quién abre. **Pabellón 04: reservado**
-(se sigue recorriendo; la ficha ofrece lista de espera). **Pabellón 02 y la
-nave: disponibles.**
+(se sigue recorriendo; la ficha ofrece lista de espera). **Pabellón 02:
+disponible.**
 
 ## Personajes (Juan, Adrián)
 
@@ -224,8 +231,8 @@ el mensaje ya escrito según lo que el interesado eligió (`src/data/leads.ts`).
   se platica por WhatsApp. La leyenda `PRICE_LEGEND` solo dice dónde preguntar.
 - **Ficha de espacio**: chips de uso (TALLER, ESTUDIO, OFICINA…) → **ME
   INTERESA** (WhatsApp con espacio + uso), **AGENDAR VISITA**, **PEDIR INFO POR
-  CORREO** y **CAMINAR AL PABELLÓN / A LA NAVE**.
-- **Estados** (dic 2026): P02 y naves `available`; P04 `reserved` (lista de
+  CORREO** y **CAMINAR AL PABELLÓN**.
+- **Estados** (dic 2026): P02 `available`; P04 `reserved` (lista de
   espera); P01 y P03 `opening-soon` (próxima apertura, sin fecha). La línea de
   escasez se calcula de los estados reales ("QUEDA 1 PABELLÓN DISPONIBLE · 1
   RESERVADO · 2 POR ABRIR"). El menú lista primero lo disponible. El CTA
@@ -323,14 +330,14 @@ agregar más interacciones con esa persona, el punto de entrada es
 ## SEO · GEO · AEO
 
 - `index.html`: título y descripción con intención de búsqueda (talleres,
-  carpintería, herrería, joyería, renta de taller/nave en Tulum, La Veleta),
+  carpintería, herrería, joyería, renta de taller y renta para eventos en Tulum, La Veleta),
   canonical `https://www.labortulum.com/`, robots, geo/ICBM, Open Graph y
   Twitter (`public/og/labor-og.jpg` 1200×630), PWA (`manifest.webmanifest`,
   iconos 192/512/180) y `<noscript>` con resumen y enlace a `/acerca/`.
 - **JSON-LD** (`@graph`): WebSite, Organization+LocalBusiness (dirección,
   geo, `hasMap` a Google Maps, teléfonos, los tres talleres como
-  `department`, ofertas con precio por pabellón y naves a cotizar), Event
-  (bazar PATIO) y FAQPage (7 preguntas con respuestas directas: qué es, dónde
+  `department`, ofertas sin precio: pabellones y renta para eventos), Event
+  (bazar PATIO) y FAQPage (8 preguntas con respuestas directas: qué es, dónde
   está, precios, talleres, bazar, cómo agendar, qué es el recorrido). Es lo
   que leen Google, Bing y los motores generativos (GEO/AEO).
 - **`/acerca/`** (`public/acerca/index.html`): página estática indexable con
@@ -427,7 +434,8 @@ src/
 
 `tests/smoke.mjs` (Playwright) recorre el sitio construido de punta a punta:
 intro, selector, estados, geometría (qué se pisa y qué no), techos, fichas,
-Juan, Adrián, cartas escondidas (ruta real a cada una, carta final, "IR CON
+la nave como renta para eventos (letrero, ficha, menú, metadatos), Juan, Adrián,
+cartas escondidas (ruta real a cada una, carta final, "IR CON
 JUAN"), techos al volver de un taller, zoom, tap-to-walk, pellizco, menú, ciclo de vida del evento con reloj fijo
 y `/acerca/`. Vive en el repo para no perderse al reiniciar el contenedor.
 

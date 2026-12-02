@@ -3,11 +3,13 @@
 // Nombres, estados, descripciones, áreas, renta y CTAs. La UBICACIÓN
 // (huellas, puertas, puntos) vive en public/maps/labor-overworld.tmj:
 // el juego relaciona ambos por `id` === `spaceId` del mapa.
-// Lógica del complejo: 7 talleres + 3 naves. Residentes: CONTRASTE
+// Lógica del complejo: 3 talleres residentes, 4 pabellones y la nave
+// (que ya no se renta por módulos: es el espacio para eventos). Residentes: CONTRASTE
 // (joyería), VETA (carpintería), MANNNO (herrería).
 // ============================================================
 
-export type SpaceType = "resident" | "available" | "event" | "navigation" | "installation"
+/** venue: la nave, que se renta para eventos y activaciones (no es un taller en renta) */
+export type SpaceType = "resident" | "available" | "venue" | "event" | "navigation" | "installation"
 /** opening-soon: terminado y ya tomado, por abrir (no está en renta) */
 export type SpaceStatus = "active" | "opening-soon" | "available" | "reserved"
 
@@ -49,6 +51,8 @@ export interface WorkshopContact {
 export interface WorkshopSpace {
   id: string
   name: string
+  /** cómo se parte el nombre en el título de la ficha (por defecto, una palabra por línea) */
+  nameLines?: string[]
   /** nombre corto para HUD / botón contextual */
   shortName?: string
   /** Índice arquitectónico corto (P01, N02, 01…) */
@@ -106,8 +110,10 @@ const SHARED = "Patio compartido con VETA, MANNNO y CONTRASTE, y programa de eve
 /** Pabellones terminados y por abrir (01 y 03): sin fecha pública ni nombre del taller */
 export const OPENING_LABEL = "PRÓXIMA APERTURA"
 
-/** La nave es una sola (7 m de altura) que se está subdividiendo en 3 módulos */
-const NAVE_SHARED = ["Módulo de una nave de 7 m de altura", "Pensada para artistas y artesanos: producción, estudio, exhibición"]
+/** La nave: un solo letrero. Ya no se rentan módulos; se renta el espacio para eventos. */
+export const VENUE_LABEL = "RENTA PARA EVENTOS"
+export const VENUE_SUBLABEL = "ACTIVACIONES Y MÁS"
+export const VENUE_ACTION = "MÁS INFO"
 
 function available(
   id: string,
@@ -120,7 +126,6 @@ function available(
   includes: string[] = [],
   description?: string,
 ): WorkshopSpace {
-  const nave = id.startsWith("nave")
   const opening = status === "opening-soon"
   return {
     id,
@@ -140,13 +145,10 @@ function available(
         ? "Este espacio ya está apartado. Si se libera, avisamos primero a la lista de espera y te enseñamos otros parecidos."
         : opening
           ? "Terminado y por abrir. Muy pronto hay taller nuevo en La Bor."
-          : nave
-            ? "Camina adentro para ver el módulo y escríbenos: te mandamos propuesta según uso y plazo."
-            : "Camina adentro para verlo y escríbenos: te respondemos por WhatsApp con condiciones, disponibilidad y fecha de entrada."),
+          : "Camina adentro para verlo y escríbenos: te respondemos por WhatsApp con condiciones, disponibilidad y fecha de entrada."),
     // disponibles y reservados se recorren sin cambiar de escena; los que están por abrir van cerrados
     walkIn: !opening,
-    cta: opening ? undefined : { label: nave ? "CAMINAR A LA NAVE" : "CAMINAR AL PABELLÓN", travelTo: id },
-    ...(nave ? { subtitle: "Nave / 7 m de altura / Módulo" } : {}),
+    cta: opening ? undefined : { label: "CAMINAR AL PABELLÓN", travelTo: id },
   }
 }
 
@@ -220,14 +222,24 @@ export const SPACES: WorkshopSpace[] = [
 
   // ---- ESPACIOS --------------------------------------------
   // Estado (dic 2026): pabellón 02 disponible y 04 reservado (se entra
-  // caminando, el techo se vuelve transparente); naves disponibles;
-  // pabellones 01 y 03 terminados y por abrir (cerrados, ya no están en renta).
+  // caminando, el techo se vuelve transparente); pabellones 01 y 03
+  // terminados y por abrir (cerrados, ya no están en renta).
+  // La nave YA NO se renta por módulos: es un solo espacio que se renta
+  // para eventos y activaciones (sin medidas ni detalles publicados).
   // Orden = prioridad comercial: lo disponible primero.
   available("pabellon-02", "PABELLÓN 02", "P02", 80, [], "available", ["Interior — 45.7 m²", "Terraza exterior — 33.3 m²"]),
   available("pabellon-04", "PABELLÓN 04", "P04", 42, [], "reserved", ["Planta libre — 6.05 × 6.85 m", "Junto a CONTRASTE, frente al patio"]),
-  available("nave-03", "NAVE 03", "N03", 95, [], "available", ["Módulo — 7.85 × 12.06 m", ...NAVE_SHARED, "Frente al patio"]),
-  available("nave-02", "NAVE 02", "N02", 117, [], "available", ["Módulo — 9.70 × 12.06 m", ...NAVE_SHARED, "Carpa beduina montada al centro: doble techo, lista para eventos"]),
-  available("nave-01", "NAVE 01", "N01", 117, [], "available", ["Módulo — 9.70 × 12.06 m", ...NAVE_SHARED, "Esquina Calle Cobá / Calle 12 Sur"]),
+  {
+    id: "nave",
+    name: VENUE_LABEL,
+    nameLines: ["RENTA PARA", "EVENTOS"],
+    shortName: VENUE_LABEL,
+    description: "Eventos, activaciones y más. Cuéntanos qué quieres hacer y lo platicamos.",
+    type: "venue",
+    status: "active",
+    walkIn: true,
+    cta: { label: "CAMINAR AL ESPACIO", travelTo: "nave" },
+  },
   available("pabellon-01", "PABELLÓN 01", "P01", 80, [], "opening-soon"),
   available("pabellon-03", "PABELLÓN 03", "P03", 46, [], "opening-soon"),
 
@@ -254,7 +266,7 @@ export const SPACES: WorkshopSpace[] = [
     name: "CONTACTO",
     shortName: "INFORMACIÓN",
     subtitle: "La Bor — Talleres",
-    description: `${CONTACT.address}. Pabellones y naves en renta. Escríbenos y te respondemos por WhatsApp.`,
+    description: `${CONTACT.address}. Pabellones en renta y espacio para eventos. Escríbenos y te respondemos por WhatsApp.`,
     details: [`WhatsApp — ${CONTACT.phoneDisplay}`, `Email — ${CONTACT.email}`],
     type: "navigation",
     status: "active",
@@ -277,6 +289,8 @@ export function getSpace(id: string): WorkshopSpace | undefined {
 
 export const RESIDENTS = SPACES.filter((s) => s.type === "resident")
 export const AVAILABLE = SPACES.filter((s) => s.type === "available")
+/** lo que lista el menú en ESPACIOS: pabellones + el espacio para eventos, en el orden de SPACES */
+export const MENU_SPACES = SPACES.filter((s) => s.type === "available" || s.type === "venue")
 
 /** Etiqueta corta del tipo, para kickers de overlay y etiquetas. */
 export function spaceKindLabel(space: WorkshopSpace): string {
@@ -285,6 +299,8 @@ export function spaceKindLabel(space: WorkshopSpace): string {
       return "RESIDENTE"
     case "available":
       return space.status === "reserved" ? "ESPACIO RESERVADO" : space.status === "opening-soon" ? OPENING_LABEL : "ESPACIO DISPONIBLE"
+    case "venue":
+      return "EVENTOS"
     case "event":
       return "PATIO"
     case "navigation":

@@ -251,61 +251,11 @@ export const PLAN = {
       "enterable": true
     },
     {
-      "id": "nave-03",
-      "label": "NAVE 03",
+      "id": "nave",
+      "label": "RENTA PARA EVENTOS",
       "poly": [
         [
           7.5,
-          29.9
-        ],
-        [
-          15.35,
-          29.9
-        ],
-        [
-          15.35,
-          42.09
-        ],
-        [
-          7.5,
-          42.09
-        ]
-      ],
-      "interior": true,
-      "group": "nave",
-      "enterable": true
-    },
-    {
-      "id": "nave-02",
-      "label": "NAVE 02",
-      "poly": [
-        [
-          15.35,
-          29.9
-        ],
-        [
-          25.05,
-          29.9
-        ],
-        [
-          25.05,
-          42.09
-        ],
-        [
-          15.35,
-          42.09
-        ]
-      ],
-      "interior": true,
-      "group": "nave",
-      "enterable": true
-    },
-    {
-      "id": "nave-01",
-      "label": "NAVE 01",
-      "poly": [
-        [
-          25.05,
           29.9
         ],
         [
@@ -317,7 +267,7 @@ export const PLAN = {
           42.09
         ],
         [
-          25.05,
+          7.5,
           42.09
         ]
       ],

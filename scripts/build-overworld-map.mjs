@@ -37,7 +37,7 @@ const BOUNDARY = [
 // son rectángulos en OBSTACLES y el techo se vuelve transparente al entrar).
 // solid: edificio cerrado cuya huella queda DENTRO del polígono caminable
 // (no se puede recortar sin hueco): se bloquea con un rectángulo en OBSTACLES.
-// group: varias huellas bajo un mismo techo (la nave es una sola, subdividida).
+// group: techo propio a dos aguas (la nave: un solo espacio, ya sin módulos).
 // heightM: altura visual para la perspectiva (fachadas).
 const BUILDINGS = {
   veta: { name: "VETA", poly: [[0, 0], [7.93, 4.65], [5.65, 4.65], [5.65, 17.6], [0, 17.6]], heightM: 4 },
@@ -50,9 +50,9 @@ const BUILDINGS = {
   "pabellon-01": { name: "PABELLÓN 01", rect: [22.9, 4.65, 34.9, 11.46], heightM: 3.5 },
   "pabellon-02": { name: "PABELLÓN 02", rect: [22.9, 11.46, 34.9, 18.13], interior: true, heightM: 3.5 },
   "pabellon-03": { name: "PABELLÓN 03", rect: [27.9, 18.13, 34.9, 24.8], solid: true, heightM: 3.5 },
-  "nave-03": { name: "NAVE 03", rect: [7.5, 29.9, 15.35, 42.09], interior: true, group: "nave", heightM: 7 },
-  "nave-02": { name: "NAVE 02", rect: [15.35, 29.9, 25.05, 42.09], interior: true, group: "nave", heightM: 7 },
-  "nave-01": { name: "NAVE 01", rect: [25.05, 29.9, 34.9, 42.09], interior: true, group: "nave", heightM: 7 },
+  // La nave es UN solo espacio: se renta para eventos y activaciones (ya no por módulos).
+  // `name` es su único letrero (techo e intro).
+  nave: { name: "RENTA PARA EVENTOS", rect: [7.5, 29.9, 34.9, 42.09], interior: true, group: "nave", heightM: 7 },
 }
 
 // ---- muros de los interiores (rectángulos que bloquean; 0.3 m) ---------
@@ -156,9 +156,8 @@ const POIS = [
   // puntos de información dentro de cada interior (abren la ficha del espacio)
   { id: "pabellon-04-info", x: 8.5, y: 8.4, r: 1.6, action: "INFO", missionRole: "", label: "PABELLÓN 04", spaceId: "pabellon-04" },
   { id: "pabellon-02-info", x: 26.0, y: 14.8, r: 1.6, action: "INFO", missionRole: "", label: "PABELLÓN 02", spaceId: "pabellon-02" },
-  { id: "nave-03-info", x: 11.4, y: 34.0, r: 1.6, action: "INFO", missionRole: "", label: "NAVE 03", spaceId: "nave-03" },
-  { id: "nave-02-info", x: 20.2, y: 32.2, r: 1.6, action: "INFO", missionRole: "", label: "NAVE 02", spaceId: "nave-02" },
-  { id: "nave-01-info", x: 30.0, y: 34.0, r: 1.6, action: "INFO", missionRole: "", label: "NAVE 01", spaceId: "nave-01" },
+  // un solo letrero en la nave: abre la ficha "renta para eventos" (contacto)
+  { id: "nave-info", x: 20.2, y: 32.2, r: 1.6, action: "MÁS INFO", missionRole: "", label: "RENTA PARA EVENTOS", spaceId: "nave" },
 ]
 
 // ---- obstáculos reales (solo los que afectan el movimiento) ---------

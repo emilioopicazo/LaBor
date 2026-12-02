@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { calendarUrl, eventDateLabel, eventTimeLabel, nextEvent } from "../../data/events"
-import { PRICE_LEGEND, USE_OPTIONS, eventProposalLink, infoLink, instagramHandle, interestLink, interestMail, mapsLink, openingLink, rsvpLink, vendorLink, visitLink, waitlistLink, workshopInfoLink, type UseOption } from "../../data/leads"
-import { AVAILABLE, CONTACT, OPENING_LABEL, mailLink, spaceKindLabel, type SpaceCta, type WorkshopSpace } from "../../data/spaces"
+import { PRICE_LEGEND, USE_OPTIONS, eventProposalLink, infoLink, instagramHandle, interestLink, interestMail, mapsLink, openingLink, rsvpLink, vendorLink, venueLink, venueMail, visitLink, waitlistLink, workshopInfoLink, type UseOption } from "../../data/leads"
+import { AVAILABLE, CONTACT, OPENING_LABEL, VENUE_ACTION, mailLink, spaceKindLabel, type SpaceCta, type WorkshopSpace } from "../../data/spaces"
 
 interface SpaceOverlayProps {
   space: WorkshopSpace
@@ -37,6 +37,7 @@ function LeadPanel({ space }: { space: WorkshopSpace }) {
   const locked = reserved || soon
   const [use, setUse] = useState<UseOption | null>(null)
   const others = AVAILABLE.filter((s) => s.status === "available" && s.id !== space.id)
+  const othersLabel = others.length === 1 ? "VER 1 ESPACIO DISPONIBLE" : `VER ${others.length} ESPACIOS DISPONIBLES`
 
   return (
     <div className="lead" data-status={space.status}>
@@ -73,11 +74,11 @@ function LeadPanel({ space }: { space: WorkshopSpace }) {
       </div>
       <div className="overlay__cta-row lead__ctas lead__ctas--more">
         {soon ? (
-          others.length > 0 && <CtaLink href={infoLink()} label={`VER ${others.length} ESPACIOS DISPONIBLES`} />
+          others.length > 0 && <CtaLink href={infoLink()} label={othersLabel} />
         ) : reserved ? (
           <>
             <CtaLink href={visitLink(space)} label="AGENDAR VISITA" />
-            {others.length > 0 && <CtaLink href={infoLink()} label={`VER ${others.length} DISPONIBLES`} />}
+            {others.length > 0 && <CtaLink href={infoLink()} label={othersLabel} />}
           </>
         ) : (
           <>
@@ -87,6 +88,26 @@ function LeadPanel({ space }: { space: WorkshopSpace }) {
         )}
       </div>
       <p className="lead__legend">{PRICE_LEGEND}</p>
+    </div>
+  )
+}
+
+/**
+ * La nave: renta para eventos y activaciones. Sin medidas, sin módulos, sin
+ * precios: un botón a WhatsApp (se platica caso por caso) y el contacto a la vista.
+ */
+function VenuePanel() {
+  return (
+    <div className="lead" data-status="venue">
+      <div className="overlay__cta-row lead__ctas lead__ctas--primary">
+        <CtaLink href={venueLink()} label={`${VENUE_ACTION} · WHATSAPP`} primary />
+      </div>
+      <div className="overlay__cta-row lead__ctas lead__ctas--more">
+        <CtaLink href={venueMail()} label="ESCRIBIR POR CORREO" />
+      </div>
+      <p className="lead__legend">
+        WhatsApp {CONTACT.phoneDisplay} · {CONTACT.email}
+      </p>
     </div>
   )
 }
@@ -156,23 +177,20 @@ export function SpaceOverlay({ space, onClose, onNavigate, onEnterScene, onTrave
   }, [space.id])
 
   const kicker = space.number ? `${space.number} / ${spaceKindLabel(space)}` : spaceKindLabel(space)
-  const nameLines = space.name.split(" ")
+  const nameLines = space.nameLines ?? space.name.split(" ")
   const subtitleLines = space.subtitle?.split(" / ") ?? []
   const commercial = space.type === "available"
   const reserved = space.status === "reserved"
   const soon = space.status === "opening-soon"
-  // escasez real por familia: pabellones (disponibles / reservados / por abrir) y naves
+  // escasez real de los pabellones: disponibles / reservados / por abrir
   const pabs = AVAILABLE.filter((s) => s.id.startsWith("pabellon"))
   const pabsOpen = pabs.filter((s) => s.status === "available").length
   const pabsReserved = pabs.filter((s) => s.status === "reserved").length
   const pabsSoon = pabs.filter((s) => s.status === "opening-soon").length
-  const navesOpen = AVAILABLE.filter((s) => s.id.startsWith("nave") && s.status === "available").length
   const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
   const pabsLead = `${plural(pabsOpen, "QUEDA", "QUEDAN")} ${pabsOpen} ${plural(pabsOpen, "PABELLÓN DISPONIBLE", "PABELLONES DISPONIBLES")}`
   const pabsTail = [pabsReserved ? `${pabsReserved} ${plural(pabsReserved, "RESERVADO", "RESERVADOS")}` : "", pabsSoon ? `${pabsSoon} POR ABRIR` : ""].filter(Boolean).join(" · ")
-  const scarcity = space.id.startsWith("nave")
-    ? `${plural(navesOpen, "QUEDA", "QUEDAN")} ${navesOpen} ${plural(navesOpen, "MÓDULO", "MÓDULOS")} DE NAVE · ${pabsOpen} ${plural(pabsOpen, "PABELLÓN DISPONIBLE", "PABELLONES DISPONIBLES")}`
-    : `${pabsLead}${pabsTail ? ` · ${pabsTail}` : ""}`
+  const scarcity = `${pabsLead}${pabsTail ? ` · ${pabsTail}` : ""}`
 
   const renderCta = (cta: SpaceCta, primary: boolean) => {
     const cls = `overlay__cta${primary ? " overlay__cta--primary" : ""}`
@@ -255,12 +273,13 @@ export function SpaceOverlay({ space, onClose, onNavigate, onEnterScene, onTrave
         )}
 
         {commercial && <LeadPanel space={space} />}
+        {space.type === "venue" && <VenuePanel />}
         {space.id === "eventos-board" && <EventCard />}
         {space.id === "info-totem" && <InfoPanel />}
 
         {(space.cta || space.cta2 || space.contact) && (
           <div className="overlay__cta-row">
-            {space.cta && renderCta(space.cta, !commercial)}
+            {space.cta && renderCta(space.cta, !commercial && space.type !== "venue")}
             {space.contact && workshopInfoLink(space) && <CtaLink href={workshopInfoLink(space)!} label={`WHATSAPP · ${space.contact.name.toUpperCase()}`} />}
             {space.contact?.instagram && <CtaLink href={space.contact.instagram} label={`INSTAGRAM · ${instagramHandle(space.contact.instagram)}`} />}
             {space.cta2 && renderCta(space.cta2, false)}

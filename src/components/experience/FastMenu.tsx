@@ -1,4 +1,4 @@
-import { AVAILABLE, CONTACT, OPENING_LABEL, RESIDENTS, mailLink, whatsappLink } from "../../data/spaces"
+import { CONTACT, MENU_SPACES, OPENING_LABEL, RESIDENTS, VENUE_ACTION, mailLink, whatsappLink } from "../../data/spaces"
 import { eventArchiveLabel, eventShortLabel, lastEvent, nextEvent } from "../../data/events"
 import { mapsLink } from "../../data/leads"
 import { FINAL_CARD, LIVE_CARDS } from "../../data/cards"
@@ -105,7 +105,9 @@ export function FastMenu({ open, setOpen, onTravel, onDirect, onChangeAvatar, on
 
             <p className="menu__section">ESPACIOS</p>
             <ul className="menu__list">
-              {AVAILABLE.map((s) => {
+              {MENU_SPACES.map((s) => {
+                // la nave: un solo renglón, sin medidas (se renta para eventos)
+                if (s.type === "venue") return <Item key={s.id} id={s.id} label={s.name} meta={VENUE_ACTION} />
                 const meta = s.status === "reserved" ? `${s.areaM2} M² · RESERVADO` : s.status === "opening-soon" ? OPENING_LABEL : `${s.areaM2} M² · DISPONIBLE`
                 return <Item key={s.id} id={s.id} label={s.name} meta={meta} reserved={s.status === "reserved"} muted={s.status === "opening-soon"} />
               })}

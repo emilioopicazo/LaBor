@@ -132,15 +132,6 @@ export const ROOMS: Record<string, RoomDef> = Object.fromEntries(
         ],
       }),
     ),
-    ...["nave-03", "nave-02", "nave-01"].map((id) =>
-      room(id, 800, 480, "empty", "#b8a98c", {
-        sign: { x: 400, y: 200, radius: 96, label: S(id).name, action: "VER" },
-        props: [
-          { id: `${id}-pallets`, sprite: "palletStack", x: 680, y: 150, scale: 3, obstacleR: 34, obstacleDy: -20 },
-          { id: `${id}-pallets-2`, sprite: "palletStack", x: 110, y: 150, scale: 3, obstacleR: 34, obstacleDy: -20 },
-        ],
-      }),
-    ),
   ].map((r) => [r.id, r]),
 )
 
