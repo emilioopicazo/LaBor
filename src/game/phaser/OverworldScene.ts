@@ -178,6 +178,8 @@ export class OverworldScene extends WorldScene {
   private walkers: Walker[] = []
   /** interactuables de los personajes (se mueven con ellos) */
   private walkerIts = new Map<string, Interactable>()
+  /** letreros del techo que se pueden tocar (mientras el techo está opaco) y a qué interactuable llevan */
+  private signZones: Array<{ x1: number; y1: number; x2: number; y2: number; targetId: string; roofKey: string }> = []
   /** cartas escondidas: su sprite y si ya se pintó como leída */
   private cards: Array<{ id: string; sprite: Phaser.GameObjects.Image; read: boolean }> = []
 
@@ -258,6 +260,7 @@ export class OverworldScene extends WorldScene {
     // la escena se reinicia al volver de un cuarto: los contenedores de techo de la
     // corrida anterior ya están destruidos (si se reutilizan, los techos no se dibujan)
     this.roofs.clear()
+    this.signZones = []
     this.tent = null
     this.insideKey = null
     this.insideSpaceId = null
@@ -451,6 +454,12 @@ export class OverworldScene extends WorldScene {
     }
   }
 
+  /** tocar el letrero de un techo (visible: el visitante no está debajo) lleva a su punto de información */
+  protected signTargetAt(wx: number, wy: number): string | null {
+    const z = this.signZones.find((s) => s.roofKey !== this.insideKey && wx >= s.x1 && wx <= s.x2 && wy >= s.y1 && wy <= s.y2)
+    return z ? z.targetId : null
+  }
+
   /** clave del techo: la nave comparte uno solo; los demás, su propio spaceId */
   private roofKey(b: BuildingDef): string {
     return b.group || b.spaceId
@@ -517,15 +526,23 @@ export class OverworldScene extends WorldScene {
         soon.setOrigin(0.5).setPadding(12, 6, 12, 6).setAlpha(0.9).setResolution(2)
         layer.push(soon)
       } else if (space.type === "venue") {
-        // la nave: un solo letrero grande sobre el agua norte del techo (la que da al patio)
-        const ny = b.bounds.y + b.bounds.height * 0.27
-        const title = this.add.text(cx, ny - 16, VENUE_LABEL, { ...TEXT_STYLE, fontSize: "28px", color: style.text, letterSpacing: 3, align: "center" })
+        // la nave: un solo letrero grande junto al alero norte (se lee desde el patio, también en horizontal).
+        // La pastilla MÁS INFO queda justo sobre la placa del piso, y todo el letrero es tocable: lleva a la ficha.
+        const poi = this.map.pois.find((p) => p.spaceId === b.spaceId)
+        const sx = poi?.x ?? cx
+        const my = poi?.y ?? b.bounds.y + 110
+        const title = this.add.text(sx, my - 60, VENUE_LABEL, { ...TEXT_STYLE, fontSize: "24px", color: style.text, letterSpacing: 3, align: "center" })
         title.setOrigin(0.5).setResolution(2)
-        const sub = this.add.text(cx, ny + 16, VENUE_SUBLABEL, { ...TEXT_STYLE, fontSize: "14px", color: "#5d5a60", letterSpacing: 4, align: "center" })
+        const sub = this.add.text(sx, my - 30, VENUE_SUBLABEL, { ...TEXT_STYLE, fontSize: "14px", color: "#5d5a60", letterSpacing: 4, align: "center" })
         sub.setOrigin(0.5).setResolution(2)
-        const more = this.add.text(cx, ny + 46, VENUE_ACTION, { ...TEXT_STYLE, fontSize: "11px", color: "#ecebe9", letterSpacing: 3, backgroundColor: "#2a292c" })
+        const more = this.add.text(sx, my, VENUE_ACTION, { ...TEXT_STYLE, fontSize: "11px", color: "#ecebe9", letterSpacing: 3, backgroundColor: "#2a292c" })
         more.setOrigin(0.5).setPadding(10, 4, 10, 4).setResolution(2)
         layer.push(title, sub, more)
+        if (poi) {
+          const pad = 12
+          const half = Math.max(title.width, sub.width, more.width) / 2 + pad
+          this.signZones.push({ x1: sx - half, y1: my - 60 - title.height / 2 - pad, x2: sx + half, y2: my + more.height / 2 + pad, targetId: poi.id, roofKey: this.roofKey(b) })
+        }
       } else {
         const size = b.bounds.width < 300 ? 15 : 19
         const commercial = space.type === "available"

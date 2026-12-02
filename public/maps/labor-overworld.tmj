@@ -7,7 +7,7 @@
       "id": 1,
       "name": "00_REFERENCE_PLAN",
       "type": "imagelayer",
-      "image": "../assets/reference/labor-plan-48px.png",
+      "image": "../../reference/labor-plan-48px.png",
       "locked": true,
       "opacity": 0.45,
       "visible": true,
@@ -2106,7 +2106,7 @@
     {
       "name": "source",
       "type": "string",
-      "value": "public/assets/reference/260823_TRAMA-layout.pdf (calibrado con la cota 34.90 m)"
+      "value": "reference/260823_TRAMA-layout.pdf (calibrado con la cota 34.90 m)"
     },
     {
       "name": "origin",

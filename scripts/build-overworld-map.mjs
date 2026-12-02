@@ -2,7 +2,7 @@
 // LA BOR — trazado inicial del patio real → Tiled (labor-overworld.tmj)
 //
 // Todas las medidas están en METROS y salen del plano vectorial
-// public/assets/reference/260823_TRAMA-layout.pdf (AutoCAD). Se
+// reference/260823_TRAMA-layout.pdf (AutoCAD; fuera de public/: no se publica). Se
 // extrajeron los segmentos del PDF (pdftocairo -svg) y se calibró la
 // escala con la cota superior de 34.90 m (781.2 pt) → 22.384 pt/m.
 // Origen = esquina superior-izquierda del rectángulo envolvente del
@@ -260,7 +260,7 @@ const layers = [
     id: nextLayerId++,
     name: "00_REFERENCE_PLAN",
     type: "imagelayer",
-    image: "../assets/reference/labor-plan-48px.png",
+    image: "../../reference/labor-plan-48px.png",
     locked: true,
     opacity: 0.45,
     visible: true,
@@ -345,7 +345,7 @@ const map = {
   orientation: "orthogonal",
   properties: [
     prop("pxPerMeter", PX),
-    prop("source", "public/assets/reference/260823_TRAMA-layout.pdf (calibrado con la cota 34.90 m)"),
+    prop("source", "reference/260823_TRAMA-layout.pdf (calibrado con la cota 34.90 m)"),
     prop("origin", "esquina NO del rectángulo envolvente del predio; x→este, y→sur"),
     prop("propertyWidthM", 34.9),
     prop("propertyHeightM", 42.09),

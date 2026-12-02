@@ -22,7 +22,8 @@ export class BootScene extends Phaser.Scene {
     })
     AVATARS.forEach((a) => this.load.spritesheet(`avatar-${a.id}`, a.sheet, { frameWidth: FRAME_W, frameHeight: FRAME_H }))
     NPC_SHEETS.forEach((n) => this.load.spritesheet(`avatar-${n.id}`, n.sheet, { frameWidth: FRAME_W, frameHeight: FRAME_H }))
-    if (isMapDebug()) this.load.image("ref-plan", "/assets/reference/labor-plan-48px.png")
+    // plano de referencia para calibrar: solo en desarrollo (vive en /reference, fuera de public/, y no se publica)
+    if (import.meta.env.DEV && isMapDebug()) this.load.image("ref-plan", "/reference/labor-plan-48px.png")
   }
 
   /** balizas de interacción: rombo (pendiente), rombo grande (objetivo), círculo con palomita (hecho) */

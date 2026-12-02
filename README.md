@@ -51,7 +51,8 @@ REACT + TYPESCRIPT + VITE  ←→  PHASER 3.90  ←→  TILED (labor-overworld.t
 ## Geometría real
 
 `public/maps/labor-overworld.tmj` se trazó del plano vectorial
-`public/assets/reference/260823_TRAMA-layout.pdf`: se extrajeron los
+`reference/260823_TRAMA-layout.pdf` (carpeta fuera de `public/`: los planos de
+origen no se publican): se extrajeron los
 segmentos del PDF y se calibró con la cota de 34.90 m (22.384 pt/m → **48 px
 = 1 m**). Origen: esquina NO del rectángulo envolvente; x → este, y → sur.
 Predio 34.90 × 42.09 m (chaflán en la esquina NO; **INGRESO** de 5.1 m en el
@@ -159,7 +160,8 @@ lleva al letrero de adentro.
 **La nave: renta para eventos** (dic 2026). Ya no se renta por módulos (NAVE
 01–03 se eliminaron de datos, mapa, menú, intro, `/acerca/` y JSON-LD). Es un
 solo espacio (`id: "nave"`, `type: "venue"`) con **un** letrero grande en el
-techo —RENTA PARA EVENTOS · ACTIVACIONES Y MÁS · MÁS INFO— y una ficha mínima
+techo, junto al alero —RENTA PARA EVENTOS · ACTIVACIONES Y MÁS · MÁS INFO—, que es
+tocable (lleva a la placa de adentro y abre la ficha), y una ficha mínima
 (`VenuePanel`): **MÁS INFO · WHATSAPP**, correo y el contacto a la vista. Sin
 medidas, sin usos, sin disponibilidad y sin precios: cada caso se platica. Los
 textos del letrero viven en `VENUE_LABEL` / `VENUE_SUBLABEL` / `VENUE_ACTION`
@@ -332,7 +334,8 @@ agregar más interacciones con esa persona, el punto de entrada es
 - `index.html`: título y descripción con intención de búsqueda (talleres,
   carpintería, herrería, joyería, renta de taller y renta para eventos en Tulum, La Veleta),
   canonical `https://www.labortulum.com/`, robots, geo/ICBM, Open Graph y
-  Twitter (`public/og/labor-og.jpg` 1200×630), PWA (`manifest.webmanifest`,
+  Twitter (`public/og/labor-og-v2.jpg` 1200×630, la genera `node scripts/gen-og.mjs`;
+  si cambia el texto se sube la versión del nombre para que las redes no muestren la guardada), PWA (`manifest.webmanifest`,
   iconos 192/512/180) y `<noscript>` con resumen y enlace a `/acerca/`.
 - **JSON-LD** (`@graph`): WebSite, Organization+LocalBusiness (dirección,
   geo, `hasMap` a Google Maps, teléfonos, los tres talleres como

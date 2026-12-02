@@ -460,6 +460,11 @@ export abstract class WorldScene extends Phaser.Scene implements GameCommands {
         bestD = d
       }
     }
+    if (!best) {
+      // un letrero pintado en el mundo (p. ej. el del techo de la nave) lleva a su punto de información
+      const id = this.signTargetAt(wx, wy)
+      if (id) best = this.interactables.find((i) => i.id === id) ?? null
+    }
     if (best) {
       if (this.current && this.current.id === best.id) {
         this.triggerAction()
@@ -471,6 +476,11 @@ export abstract class WorldScene extends Phaser.Scene implements GameCommands {
     const target = nearestStandable(wx, wy, PLAYER_RADIUS, this.geo, 140)
     if (!canStand(target.x, target.y, PLAYER_RADIUS, this.geo)) return
     this.walkTo(target, null)
+  }
+
+  /** las subclases declaran letreros tocables: devuelve el id del interactuable al que llevan */
+  protected signTargetAt(_wx: number, _wy: number): string | null {
+    return null
   }
 
   protected approachPoint(it: Interactable): Vec {

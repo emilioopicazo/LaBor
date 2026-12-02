@@ -138,6 +138,25 @@ await t.teleport(970, 1727, 1000)
 st = await t.state()
 check("nave: bajo la carpa, doble techo transparente", st.inside.spaceId === "nave" && st.inside.underTent && (st.roofs.find((r) => r.key === "nave")?.alpha ?? 1) < 0.12 && st.tentAlpha < 0.2)
 await t.shot("nave-carpa")
+// tocar el letrero del techo desde el patio (pastilla MÁS INFO y título) camina a la placa y abre la ficha
+{
+  const info = st.interactables.find((i) => i.id === "nave-info")
+  const toScreen = ([wx, wy]) => t.page.evaluate(([wx, wy]) => { const c = window.__LABOR__.game.scene.getScene("overworld").cameras.main; const r = document.querySelector("canvas").getBoundingClientRect(); return { x: r.left + (wx - c.worldView.x) * c.zoom, y: r.top + (wy - c.worldView.y) * c.zoom } }, [wx, wy])
+  for (const [nombre, dy] of [["la pastilla MÁS INFO", 0], ["el título", -60]]) {
+    // parado en el frente de la nave, todavía afuera (en horizontal solo se ven ~140 px de mundo hacia abajo)
+    // (a un lado del tablero de EVENTOS, que estorba justo enfrente)
+    await t.teleport(info.x - 130, 29.5 * M, 900)
+    st = await t.state()
+    const p = await toScreen([info.x, info.y + dy])
+    const visible = p.x > 8 && p.x < W - 8 && p.y > 8 && p.y < H - 8
+    await t.page.touchscreen.tap(p.x, p.y)
+    const abre = await t.waitFor(() => t.page.locator(".overlay__panel").isVisible(), 12000)
+    const hoja = abre ? ((await t.page.locator(".overlay__panel").textContent()) ?? "") : ""
+    check(`nave: tocar ${nombre} del techo abre la ficha`, visible && st.inside.spaceId === null && abre && hoja.includes("RENTA PARA") && hoja.includes("MÁS INFO · WHATSAPP"), `pantalla ${Math.round(p.x)},${Math.round(p.y)} · ${hoja.slice(0, 60)}`)
+    if (nombre.includes("pastilla")) await t.shot("nave-techo")
+    if (abre) { await t.page.waitForTimeout(500); await t.closeSheet() }
+  }
+}
 // la nave ya no se renta por módulos: un letrero "MÁS INFO" abre la ficha de renta para eventos
 {
   const info = st.interactables.find((i) => i.id === "nave-info")
@@ -340,6 +359,9 @@ await t.ctx.close()
   check("/acerca/: la nave solo como renta para eventos", body.includes("RENTA PARA EVENTOS") && body.includes("MÁS INFO · WHATSAPP") && !/Nave 0\d|módulos? de nave|naves/i.test(html) && !/"name": "Nave/.test(html), (html.match(/[^.>]{0,40}naves?[^.<]{0,40}/gi) || []).slice(0, 4).join(" | "))
   const home = await (await r.page.request.get(URL + "/")).text()
   check("inicio: metadatos sin naves en renta", !/naves|Nave 0\d|nave en renta/i.test(home) && home.includes("Renta para eventos y activaciones"), (home.match(/[^.>]{0,40}naves?[^.<]{0,40}/gi) || []).slice(0, 4).join(" | "))
+  const tipo = async (ruta) => ((await r.page.request.get(URL + ruta)).headers()["content-type"] ?? "")
+  check("vista previa: imagen nueva en inicio y /acerca/, la vieja ya no se sirve", home.includes("/og/labor-og-v2.jpg") && html.includes("/og/labor-og-v2.jpg") && !home.includes("labor-og.jpg") && !html.includes("labor-og.jpg") && (await tipo("/og/labor-og-v2.jpg")).includes("image/jpeg") && !(await tipo("/og/labor-og.jpg")).includes("image"))
+  check("planos de origen fuera del sitio público", !(await tipo("/assets/reference/labor-master-plan.png")).includes("image") && !(await tipo("/assets/reference/labor-plan-48px.png")).includes("image") && !(await tipo("/assets/reference/260823_TRAMA-layout.pdf")).includes("pdf") && !(await tipo("/reference/labor-master-plan.png")).includes("image"))
   check("/acerca/: estados, Juan y sin precios", (body.match(/PRÓXIMA APERTURA/g) || []).length === 2 && body.includes("RESERVADO") && body.includes("Juan") && !/\$\s?\d|EN OBRA|noviembre/i.test(body))
   await r.ctx.close()
 }

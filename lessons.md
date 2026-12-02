@@ -112,3 +112,16 @@
   prueba de humo busca "naves" en el HTML servido para que no quede ninguna.
 - **Un conteo con plural fijo se rompe cuando queda uno**: "VER 4 ESPACIOS
   DISPONIBLES" pasó a "VER 1 ESPACIOS…" al salir las naves de la lista.
+- **La imagen de vista previa también es texto publicado**: al quitar las naves
+  limpié metas y JSON-LD, pero `og/labor-og.jpg` seguía diciendo "PABELLONES Y
+  NAVES EN RENTA" y no había generador. Ahora `scripts/gen-og.mjs` la genera; si
+  cambia el texto, se sube la versión del nombre (las redes la guardan por URL).
+- **Lo que parece botón tiene que serlo**: la pastilla MÁS INFO del techo se
+  veía tocable y no hacía nada (o abría la carta de música que quedaba cerca).
+  El letrero completo es tocable y lleva a la ficha; la pastilla cae sobre la
+  placa del piso.
+- **Todo lo que está en `public/` es público**: los planos de origen (con
+  "Nave 01–03" y sus m²) se servían sin estar enlazados. Viven en `reference/`
+  y el modo `?mapdebug=1` solo los carga en desarrollo.
+- **`npx tsc --noEmit -p .` no revisa nada aquí** (el tsconfig raíz solo tiene
+  referencias): el chequeo de tipos real es `npm run build` (`tsc -b`).
