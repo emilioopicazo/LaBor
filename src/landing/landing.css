@@ -333,6 +333,29 @@ a.lb-plate:hover, button.lb-plate:hover { filter: brightness(1.12); }
 .lb-stack + .lb-tk { height: 44px; }
 .lb-stack + .lb-tk .lb-tk__run > span { font-size: 13px; }
 
+/* tableta apaisada y ventanas angostas (900–1179 px): el plano a la izquierda, la lista a la derecha */
+@media (min-width: 900px) {
+  .lb-stack { padding: 34px 40px 44px; }
+  .lb-s-col { max-width: 1100px; }
+  .lb-stack .lb-s-col { display: grid; grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr); column-gap: 52px; align-items: start;
+    grid-template-areas: "top top" "h1 h1" "in in" "plan lg" "acts lg" "tb lg" ". lg"; }
+  .lb-s-top { grid-area: top; }
+  .lb-s-h1 { grid-area: h1; margin-top: 30px; }
+  .lb-s-h1 br { display: none; }
+  .lb-s-in { grid-area: in; }
+  .lb-s-plan { grid-area: plan; margin-top: 34px; }
+  .lb-stack .lb-lg { grid-area: lg; margin-top: 30px; }
+  .lb-s-acts { grid-area: acts; margin-top: 30px; }
+  .lb-stack .lb-tb { grid-area: tb; }
+  .lb-ft--stack { padding: 56px 40px 34px; }
+  .lb-ft--stack .lb-s-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 52px; grid-template-areas: "logo h" "logo cols" "rule rule" "end end"; }
+  .lb-ft--stack .lb-ft__logo { grid-area: logo; font-size: min(46vw - 66px, 500px); }
+  .lb-ft--stack .lb-ft__h { grid-area: h; margin-top: 0; }
+  .lb-ft--stack .lb-ft__cols { grid-area: cols; }
+  .lb-ft--stack .lb-ft__rule { grid-area: rule; }
+  .lb-ft--stack .lb-ft__end { grid-area: end; }
+}
+
 /* ---------- quien pide menos movimiento */
 @media (prefers-reduced-motion: reduce) {
   .lb-band, .lb-pf, .is-mv .lb-pf, .lb-ed, .lb-pl, .lb-more, .lb-cta, .lb-play, .lb-g-scene img { transition: none !important; }

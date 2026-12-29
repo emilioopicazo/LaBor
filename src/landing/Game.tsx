@@ -251,7 +251,8 @@ export function Game({ places, night, onNight, startAt, onExit, layout }: GamePr
         : [(keys.has("ArrowRight") || keys.has("d") ? 1 : 0) - (keys.has("ArrowLeft") || keys.has("a") ? 1 : 0), (keys.has("ArrowDown") || keys.has("s") ? 1 : 0) - (keys.has("ArrowUp") || keys.has("w") ? 1 : 0)]
       if (dir[0] || dir[1]) goal.current = null
       const w = walker.current
-      const arrived = !blocked && step(w, st.world, dt, dir)
+      // quien tocó un letrero quiere llegar: hacia una puerta se camina casi al doble
+      const arrived = !blocked && step(w, st.world, dt * (goal.current ? 1.9 : 1), dir)
       if (w.moving) setMoved(true)
       if (arrived && goal.current) {
         const id = goal.current

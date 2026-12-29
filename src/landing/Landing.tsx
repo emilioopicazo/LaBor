@@ -502,8 +502,7 @@ function Stack({ places, hero }: { places: Record<PlaceId, Place>; hero: Hero })
             </button>
           </header>
           <h1 className="lb-h1 lb-s-h1">
-            Workshops
-            <br />
+            Workshops <br />
             around a yard.
           </h1>
           <p className="lb-in lb-s-in">Wood, metal and silver are worked here. One space is left.</p>
