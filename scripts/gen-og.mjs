@@ -23,7 +23,7 @@ const CSS = `
   .lb-s-top .lb-cta, .lb-s-h1, .lb-s-in, .lb-lg, .lb-s-acts, .lb-tb, .lb-tk, .lb-ft { display: none !important }
   html, body { width: 1000px; height: 525px; overflow: hidden }
   .lb-stack { position: relative; height: 525px; padding: 0 !important }
-  .lb-s-col { max-width: none !important; margin: 0 !important }
+  .lb-s-col { display: block !important; max-width: none !important; margin: 0 !important }
   .lb-s-top { position: absolute; left: 54px; top: 52px }
   .lb-s-top .lb-lockup { font-size: 316px !important }
   .lb-s-plan { position: absolute !important; left: 378px; top: 100px; width: 584px; margin: 0 !important }

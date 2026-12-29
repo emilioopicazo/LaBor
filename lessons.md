@@ -142,7 +142,7 @@
   "día sin evento" (sin montaje, sin "!") llevan reloj fijo en un día sin anuncio.
 - **La vista previa se saca del sitio mismo**, no de una hoja aparte: así no se
   desfasa del logo ni del plano. Va con números en los techos (sin nombres ni
-  estados) para que no caduque, y por eso se captura a menos de 1180 px de ancho
+  estados) para que no caduque, y por eso se captura a menos de 1060 px de ancho
   (composición de teléfono) con `deviceScaleFactor` 1.2.
 - **El arte en pixeles se guarda a su tamaño nativo** (480 × 300) y se agranda en
   pantalla; subirlo ya agrandado ×3 pesaba 15 veces más sin verse distinto.

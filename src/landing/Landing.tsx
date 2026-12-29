@@ -5,7 +5,7 @@
 // PATIO. Con Play, el plano se vuelve el mapa del juego.
 //
 // Dos composiciones con las mismas piezas:
-//   · Sheet (≥ 1180 px): la hoja de 1440 × 900, escalada para caber.
+//   · Sheet (≥ 1060 px): la hoja de 1440 × 900, escalada para caber.
 //   · Stack (teléfono y tableta): todo en columna.
 // ============================================================
 
@@ -556,7 +556,8 @@ function Stack({ places, hero }: { places: Record<PlaceId, Place>; hero: Hero })
 function measure() {
   const vw = document.documentElement.clientWidth
   const vh = window.innerHeight
-  const wide = vw >= 1180
+  // desde 1060 px cabe la hoja (a 0.74 de su tamaño; la letra chica se compensa en CSS)
+  const wide = vw >= 1060
   // la hoja cabe entera en la ventana (sin bajar de .85 para que la letra se lea)
   const z = wide ? Math.min(1.7, Math.min(vw / 1440, Math.max(vh / 900, 0.85))) : 1
   return { wide, z: Math.round(z * 1000) / 1000 }

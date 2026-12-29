@@ -30,7 +30,7 @@ npm run preview    # sirve el build de producción
 
 ```
 Landing.tsx   la página: estado de la hoja (lugar elegido, noche, juego) y las dos composiciones
-                · Sheet (≥ 1180 px): la hoja de 1440 × 900, escalada con --z para caber en la ventana
+                · Sheet (≥ 1060 px): la hoja de 1440 × 900, escalada con --z para caber en la ventana
                 · Stack (teléfono y tableta): todo en columna, plano con números
 Plan.tsx      el predio en axonometría: cada cara es un rectángulo HTML con su matriz CSS (ax.ts);
               los techos son botones y, al jugar, se aplanan hasta caer sobre el mapa

@@ -119,6 +119,10 @@ html.lb-on body { margin: 0; }
 .lb-rf-veta { animation-delay: 0.15s; } .lb-rf-mannno { animation-delay: 0.22s; } .lb-rf-contraste { animation-delay: 0.29s; } .lb-rf-p01 { animation-delay: 0.36s; }
 .lb-rf-p03 { animation-delay: 0.43s; } .lb-rf-p02 { animation-delay: 0.5s; } .lb-rf-nave { animation-delay: 0.57s; } .lb-rf-soon { animation-delay: 0.64s; }
 
+/* la hoja se encoge hasta 0.74: la letra más chica no baja de ~8.4 px en pantalla */
+.lb-hero .lb-rt, .lb-hero .lb-tbr { font-size: max(10px, calc(8.4px / var(--z))); }
+.lb-hero .lb-cap, .lb-hero .lb-rnum { font-size: max(11px, calc(8.4px / var(--z))); }
+
 /* ---------- la lista: quién está */
 .lb-lg { color: var(--ink); }
 .lb-lg__head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 9px; }
@@ -333,7 +337,7 @@ a.lb-plate:hover, button.lb-plate:hover { filter: brightness(1.12); }
 .lb-stack + .lb-tk { height: 44px; }
 .lb-stack + .lb-tk .lb-tk__run > span { font-size: 13px; }
 
-/* tableta apaisada y ventanas angostas (900–1179 px): el plano a la izquierda, la lista a la derecha */
+/* tableta apaisada y ventanas angostas (900–1059 px): el plano a la izquierda, la lista a la derecha */
 @media (min-width: 900px) {
   .lb-stack { padding: 34px 40px 44px; }
   .lb-s-col { max-width: 1100px; }
