@@ -125,3 +125,27 @@
   y el modo `?mapdebug=1` solo los carga en desarrollo.
 - **`npx tsc --noEmit -p .` no revisa nada aquí** (el tsconfig raíz solo tiene
   referencias): el chequeo de tipos real es `npm run build` (`tsc -b`).
+
+## Landing (dic 2026)
+
+- **Un reinicio con clase + etiqueta le gana a una clase sola**: `.lb h2 { margin: 0 }`
+  anuló los márgenes de `.lb-g-paper__h` y `.lb a { color: inherit }` dejó negro
+  sobre negro el texto de una placa. Los reinicios van con `:where()` (peso cero).
+- **`hidden` pierde contra cualquier `display` de una clase**: la placa "Walk in"
+  seguía a la vista. Lo que se esconde con el atributo lleva `.clase[hidden] { display: none }`.
+- **`textContent` pega los `<span>` y se come los `<br>`**: "ComunalOpening soon",
+  "One spaceleft.". En pruebas, `innerText` o el texto de cada elemento por separado.
+- **Un evento que cruza la medianoche** (6 pm a 12:30 am) tenía el fin antes que el
+  inicio: nunca era "próximo". `eventEnd` suma un día cuando `end` ≤ `start`; el
+  rótulo de horario ya no asume PM en las dos puntas.
+- **Anunciar un evento cambia el "hoy" de las pruebas**: las comprobaciones de
+  "día sin evento" (sin montaje, sin "!") llevan reloj fijo en un día sin anuncio.
+- **La vista previa se saca del sitio mismo**, no de una hoja aparte: así no se
+  desfasa del logo ni del plano. Va con números en los techos (sin nombres ni
+  estados) para que no caduque, y por eso se captura a menos de 1180 px de ancho
+  (composición de teléfono) con `deviceScaleFactor` 1.2.
+- **El arte en pixeles se guarda a su tamaño nativo** (480 × 300) y se agranda en
+  pantalla; subirlo ya agrandado ×3 pesaba 15 veces más sin verse distinto.
+- **El recorrido anterior no se borra para cambiar la entrada**: quedó detrás de
+  `?classic` con sus hojas de estilo cargadas solo ahí. Sus pruebas apuntan a esa
+  dirección.

@@ -48,6 +48,17 @@ export const EVENTS: LaborEvent[] = [
     recap:
       "La primera edición de PATIO abrió los tres talleres al público una tarde de domingo: diseño, objetos, comida, joyería, arte y moda en el patio de La Bor. Fue la prueba de que aquí pasan cosas. El próximo se anuncia aquí y por WhatsApp.",
   },
+  {
+    id: "patio-2027-01-14",
+    name: "PATIO",
+    kind: "BAZAR",
+    date: "2027-01-14",
+    start: "18:00",
+    // termina pasada la medianoche: `eventEnd` lo lleva al día siguiente
+    end: "00:30",
+    place: "El patio de La Bor · Calle Cobá esq. Calle 12 Sur, La Veleta, Tulum",
+    description: "Mercado de noche en el patio de La Bor.",
+  },
 ]
 
 const DAYS = ["DOMINGO", "LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO"]
@@ -58,6 +69,16 @@ function localDate(ev: LaborEvent, time: string): Date {
   const [y, m, d] = ev.date.split("-").map(Number)
   const [hh, mm] = time.split(":").map(Number)
   return new Date(Date.UTC(y, m - 1, d, hh + 5, mm))
+}
+
+/** fin del evento: si la hora de cierre no es posterior a la de inicio, termina al día siguiente (6 pm a 12:30 am) */
+function eventEnd(ev: LaborEvent): Date {
+  const end = localDate(ev, ev.end)
+  return ev.end <= ev.start ? new Date(end.getTime() + 86400000) : end
+}
+
+function meridiem(time: string): "AM" | "PM" {
+  return Number(time.split(":")[0]) >= 12 ? "PM" : "AM"
 }
 
 function hour12(time: string): string {
@@ -75,20 +96,23 @@ export function eventDateLabel(ev: LaborEvent): string {
 
 /** "5 A 11 PM" */
 export function eventTimeLabel(ev: LaborEvent): string {
-  const endPm = Number(ev.end.split(":")[0]) >= 12 ? "PM" : "AM"
-  return `${hour12(ev.start)} A ${hour12(ev.end)} ${endPm}`
+  const from = meridiem(ev.start)
+  const to = meridiem(ev.end)
+  return `${hour12(ev.start)}${from === to ? "" : ` ${from}`} A ${hour12(ev.end)} ${to}`
 }
 
 /** "DOM 20 SEP · 5–11 PM" (para menú / línea corta) */
 export function eventShortLabel(ev: LaborEvent): string {
   const [, m, d] = ev.date.split("-").map(Number)
   const day = eventDateLabel(ev).slice(0, 3)
-  return `${day} ${d} ${MONTHS[m - 1].slice(0, 3)} · ${hour12(ev.start)}–${hour12(ev.end)} PM`
+  const from = meridiem(ev.start)
+  const to = meridiem(ev.end)
+  return `${day} ${d} ${MONTHS[m - 1].slice(0, 3)} · ${hour12(ev.start)}${from === to ? "" : ` ${from}`}–${hour12(ev.end)} ${to}`
 }
 
 /** el evento sigue vigente hasta que termina */
 export function isUpcoming(ev: LaborEvent, now: Date = new Date()): boolean {
-  return localDate(ev, ev.end).getTime() > now.getTime()
+  return eventEnd(ev).getTime() > now.getTime()
 }
 
 export function nextEvent(now: Date = new Date()): LaborEvent | null {
@@ -101,7 +125,7 @@ export function calendarUrl(ev: LaborEvent): string {
   const params = new URLSearchParams({
     action: "TEMPLATE",
     text: `${ev.name} · ${ev.kind} en La Bor`,
-    dates: `${fmt(localDate(ev, ev.start))}/${fmt(localDate(ev, ev.end))}`,
+    dates: `${fmt(localDate(ev, ev.start))}/${fmt(eventEnd(ev))}`,
     details: `${ev.description} Dudas por WhatsApp ${CONTACT.phoneDisplay}.`,
     location: ev.place,
   })
@@ -142,7 +166,7 @@ export function isEventMounted(ev: LaborEvent, now: Date = new Date()): boolean 
 /** estado del evento según el calendario de Tulum: próximo, hoy, en curso o pasado */
 export function eventStatus(ev: LaborEvent, now: Date = new Date()): EventStatus {
   const start = localDate(ev, ev.start).getTime()
-  const end = localDate(ev, ev.end).getTime()
+  const end = eventEnd(ev).getTime()
   const t = now.getTime()
   if (t >= end) return "past"
   if (t >= start) return "live"
