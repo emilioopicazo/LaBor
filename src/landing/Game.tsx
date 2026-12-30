@@ -9,6 +9,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { frameOf, makeWalker, makeWorld, step, type Facing, type Point, type Walker, type World } from "./engine"
+import type { Copy, Lang } from "./copy"
 import { generalLink, patioCalendar, placeLinks } from "./links"
 import { Out, PixelLogo } from "./marks"
 import { ORDER, type Place, type PlaceId } from "./places"
@@ -20,7 +21,7 @@ const SPRITES = `${import.meta.env.BASE_URL}assets/characters/avatars/creativa.p
 const FW = 16
 const FH = 28
 const ROW: Record<Facing, number> = { front: 0, back: 1, right: 2, left: 2 }
-/** qué tan cerca de una puerta aparece "Walk in" */
+/** qué tan cerca de una puerta aparece "Entrar" */
 const REACH = 13
 
 /** letreros sobre los techos (px nativos): el centro del techo de cada lugar */
@@ -37,19 +38,21 @@ const PLATES: ReadonlyArray<{ id: PlaceId; at: Point }> = [
 const PATIO_AT: Point = [240, 127]
 
 /** la escena de cada lugar: qué dibujo y hacia qué lado se encuadra */
-const SCENE: Record<PlaceId, { img: string; pos: string; alt: string } | null> = {
-  veta: { img: "scene-workshops.png", pos: "0% 50%", alt: "The three workshops in section: wood, metal and silver" },
-  mannno: { img: "scene-workshops.png", pos: "50% 50%", alt: "The three workshops in section: wood, metal and silver" },
-  contraste: { img: "scene-workshops.png", pos: "100% 50%", alt: "The three workshops in section: wood, metal and silver" },
-  p01: { img: "scene-pavilions.png", pos: "0% 50%", alt: "The pavilions in section: the café, the empty space and the grooming room" },
-  p03: { img: "scene-pavilions.png", pos: "100% 50%", alt: "The pavilions in section: the café, the empty space and the grooming room" },
-  p02: { img: "scene-space.png", pos: "60% 50%", alt: "Pabellón 02: block walls, black steel windows and the door open" },
+const SCENE: Record<PlaceId, { img: string; pos: string; alt: keyof Copy["g"]["scenes"] } | null> = {
+  veta: { img: "scene-workshops.png", pos: "0% 50%", alt: "workshops" },
+  mannno: { img: "scene-workshops.png", pos: "50% 50%", alt: "workshops" },
+  contraste: { img: "scene-workshops.png", pos: "100% 50%", alt: "workshops" },
+  p01: { img: "scene-pavilions.png", pos: "0% 50%", alt: "pavilions" },
+  p03: { img: "scene-pavilions.png", pos: "100% 50%", alt: "pavilions" },
+  p02: { img: "scene-space.png", pos: "60% 50%", alt: "space" },
   nave: null,
   soon: null,
   patio: null,
 }
 
 interface GameProps {
+  lang: Lang
+  t: Copy
   places: Record<PlaceId, Place>
   night: boolean
   onNight(night: boolean): void
@@ -67,7 +70,8 @@ function loadImage(src: string): HTMLImageElement {
   return im
 }
 
-export function Game({ places, night, onNight, startAt, onExit, layout }: GameProps) {
+export function Game({ lang, t, places, night, onNight, startAt, onExit, layout }: GameProps) {
+  const g = t.g
   const rootRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<HTMLDivElement>(null)
@@ -370,7 +374,7 @@ export function Game({ places, night, onNight, startAt, onExit, layout }: GamePr
   const scene = card ? SCENE[card] : null
 
   return (
-    <div ref={rootRef} className={`lb-g lb-g--${layout}${tall ? " is-tall" : ""}${night ? " is-night" : ""}`} style={style} tabIndex={-1} role="application" aria-label="The LaBor yard. Walk with the arrow keys or tap a place.">
+    <div ref={rootRef} className={`lb-g lb-g--${layout}${tall ? " is-tall" : ""}${night ? " is-night" : ""}`} style={style} tabIndex={-1} role="application" aria-label={g.label}>
       <div ref={viewRef} className="lb-g-view">
         <div ref={mapRef} className="lb-g-map">
           <canvas ref={canvasRef} className="lb-g-cv" width={MAP_W} height={MAP_H} />
@@ -384,7 +388,7 @@ export function Game({ places, night, onNight, startAt, onExit, layout }: GamePr
                 onClick={() => goTo(id)}
                 tabIndex={paused ? -1 : 0}
               >
-                {places[id].available ? "Available" : places[id].name}
+                {places[id].available ? g.available : places[id].name}
               </button>
             ))}
             {night && (
@@ -393,12 +397,12 @@ export function Game({ places, night, onNight, startAt, onExit, layout }: GamePr
               </button>
             )}
             <button ref={walkInRef} type="button" className="lb-plate lb-g-pl lb-g-in" hidden={!near || paused || tall} onClick={() => near && openCard(near)}>
-              Walk in
+              {g.walkIn}
             </button>
           </div>
           {scene && (
             <div className="lb-g-scene">
-              <img src={asset(scene.img)} alt={scene.alt} style={{ objectPosition: scene.pos }} />
+              <img src={asset(scene.img)} alt={g.scenes[scene.alt]} style={{ objectPosition: scene.pos }} />
             </div>
           )}
         </div>
@@ -407,29 +411,29 @@ export function Game({ places, night, onNight, startAt, onExit, layout }: GamePr
       <div className="lb-g-hud">
         {!index && (
           <>
-            <button type="button" className="lb-plate lb-g-logo" onClick={onExit} aria-label="LaBor: back to the plan">
+            <button type="button" className="lb-plate lb-g-logo" onClick={onExit} aria-label={g.backLabel}>
               <PixelLogo style={{ height: "calc(var(--s) * 9px)" }} />
             </button>
             <button type="button" className="lb-plate lb-g-back" onClick={onExit}>
               <i className="lb-tri lb-tri--l" aria-hidden="true" />
-              {tall ? "Plan" : "Back to the plan"}
+              {tall ? g.backShort : g.back}
             </button>
           </>
         )}
         <span className="lb-g-gap" />
         {!index && (
           <button type="button" className="lb-plate" onClick={() => onNight(!night)} aria-pressed={night}>
-            {night ? "Day" : "Night"}
+            {night ? t.list.day : t.list.night}
           </button>
         )}
         <button type="button" className="lb-plate" onClick={() => (card ? closeCard() : setIndex((v) => !v))}>
-          {card || index ? "Close" : "Index"}
+          {card || index ? g.close : g.index}
         </button>
       </div>
 
       {!moved && !paused && !tall && (
         <div className="lb-g-hint" aria-hidden="true">
-          <span className="lb-plate">Tap the yard or use the arrow keys</span>
+          <span className="lb-plate">{g.hint}</span>
         </div>
       )}
 
@@ -440,32 +444,32 @@ export function Game({ places, night, onNight, startAt, onExit, layout }: GamePr
               <p className="lb-g-foot__k">{places[near].craft}</p>
               <h2 className="lb-g-foot__n">{places[near].name}</h2>
               <button type="button" className="lb-plate is-or lb-g-wide" onClick={() => openCard(near)}>
-                Walk in
+                {g.walkIn}
               </button>
             </>
           ) : (
-            <p className="lb-g-foot__t">Tap the yard to walk. Tap a name to go there.</p>
+            <p className="lb-g-foot__t">{g.foot}</p>
           )}
         </div>
       )}
 
-      {card && <Card place={places[card]} onClose={closeCard} poster={layout === "frame"} />}
+      {card && <Card lang={lang} t={t} place={places[card]} onClose={closeCard} poster={layout === "frame"} />}
 
       {index && (
-        <div className="lb-g-index" role="dialog" aria-label="Index" style={{ "--s": indexScale } as CSSProperties}>
+        <div className="lb-g-index" role="dialog" aria-label={g.index} style={{ "--s": indexScale } as CSSProperties}>
           <div className="lb-g-index__sheet" style={{ backgroundImage: `url(${asset("sheet-tall.png")})` }}>
             <ul className="lb-g-index__big">
               {(["p02", "nave", "patio"] as PlaceId[]).map((id) => (
                 <li key={id}>
                   <button type="button" onClick={() => goTo(id)}>
                     <span>{places[id].name}</span>
-                    <em className={places[id].available ? "is-or" : ""}>{id === "p02" ? "Last space" : id === "nave" ? "For events" : places[id].tag}</em>
+                    <em className={places[id].available ? "is-or" : ""}>{id === "p02" ? g.last : id === "nave" ? g.events : places[id].tag}</em>
                   </button>
                 </li>
               ))}
               <li>
-                <a href={generalLink()} target="_blank" rel="noopener">
-                  <span>Contact</span>
+                <a href={generalLink(lang)} target="_blank" rel="noopener">
+                  <span>{g.contact}</span>
                   <em>WhatsApp</em>
                 </a>
               </li>
@@ -475,7 +479,7 @@ export function Game({ places, night, onNight, startAt, onExit, layout }: GamePr
                 <li key={id}>
                   <button type="button" onClick={() => goTo(id)}>
                     <span>{places[id].name}</span>
-                    <em>{places[id].tone === "green" ? "Soon" : places[id].craft}</em>
+                    <em>{places[id].tone === "soon" ? g.soon : places[id].craft}</em>
                   </button>
                 </li>
               ))}
@@ -488,8 +492,9 @@ export function Game({ places, night, onNight, startAt, onExit, layout }: GamePr
 }
 
 /** la tarjeta de un lugar. `poster`: en la hoja de escritorio, el espacio en renta sale como cartel */
-function Card({ place, onClose, poster }: { place: Place; onClose(): void; poster: boolean }) {
-  const links = placeLinks(place.id)
+function Card({ lang, t, place, onClose, poster }: { lang: Lang; t: Copy; place: Place; onClose(): void; poster: boolean }) {
+  const g = t.g
+  const links = placeLinks(lang, place.id)
   const calendar = place.id === "patio" ? patioCalendar() : null
   const acts = useRef<HTMLDivElement>(null)
   // el foco entra a la tarjeta: primero la acción principal
@@ -507,12 +512,12 @@ function Card({ place, onClose, poster }: { place: Place; onClose(): void; poste
       ))}
       {calendar && (
         <a className="lb-plate" href={calendar} target="_blank" rel="noopener">
-          Add to calendar
+          {t.links.calendar}
           <Out />
         </a>
       )}
       <button type="button" className="lb-plate" onClick={onClose}>
-        Bye
+        {g.bye}
       </button>
     </div>
   )
@@ -523,12 +528,12 @@ function Card({ place, onClose, poster }: { place: Place; onClose(): void; poste
         <div className="lb-g-paper" style={{ backgroundImage: `url(${asset("sheet.png")})` }}>
           <PixelLogo style={{ height: "calc(var(--s) * 13px)", marginLeft: "auto" }} />
           <h2 className="lb-g-paper__h">
-            One space
+            {g.poster[0]}
             <br />
-            left.
+            {g.poster[1]}
           </h2>
           <p className="lb-g-paper__n">{place.name}</p>
-          <p className="lb-g-paper__f">80 m², 45.7 inside, 33.3 terrace</p>
+          <p className="lb-g-paper__f">{g.posterFacts}</p>
           {actions}
         </div>
       </div>

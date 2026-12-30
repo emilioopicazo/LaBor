@@ -73,5 +73,5 @@ export function faceStyle(face: Face, flat = false, extra?: CSSProperties): CSSP
 }
 
 /** la hoja de escritorio (1440 × 900) y el plano chico (cabe en 367 × 223; se estira al ancho del teléfono) */
-export const AX_SHEET: AxConfig = { ox: 56, oy: 786, sc: 0.67, lw: 3 }
+export const AX_SHEET: AxConfig = { ox: 64, oy: 784, sc: 0.64, lw: 3 }
 export const AX_PHONE: AxConfig = { ox: 1, oy: 191, sc: 0.238, lw: 7 }

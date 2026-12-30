@@ -6,16 +6,18 @@
 
 import { Fragment, type CSSProperties, type ReactNode } from "react"
 import { faceStyle, type Ax, type Face } from "./ax"
+import type { Copy } from "./copy"
 import { LaBor, PatioMark } from "./marks"
-import { BOXES, IRON, ROOF, STALLS, TERRACE, YARD, YARDLET, type Place, type PlaceId } from "./places"
+import { BOXES, IRON, STALLS, TERRACE, YARD, YARDLET, type Place, type PlaceId } from "./places"
 
 interface PlanProps {
   ax: Ax
+  t: Copy
   places: Record<PlaceId, Place>
   /** techos y piso aplanados sobre el mapa (paso al juego) */
   flat?: boolean
-  /** números en los techos en vez de nombres (teléfono) */
-  numbered?: boolean
+  /** sin letreros en los techos (el plano chico del teléfono: los nombres están en la lista) */
+  bare?: boolean
   /** textos del canto de la losa (dirección, entrada, logo) */
   edge?: boolean
   sel: PlaceId | ""
@@ -36,7 +38,7 @@ function Pf({ face, flat, cls = "", style, children }: { face: Face; flat?: bool
   )
 }
 
-export function Plan({ ax, places, flat = false, numbered = false, edge = true, sel, open, hot, onPick, onHot }: PlanProps) {
+export function Plan({ ax, t, places, flat = false, bare = false, edge = true, sel, open, hot, onPick, onHot }: PlanProps) {
   const out: ReactNode[] = []
   let key = 0
   const add = (node: ReactNode) => out.push(<Fragment key={key++}>{node}</Fragment>)
@@ -53,7 +55,7 @@ export function Plan({ ax, places, flat = false, numbered = false, edge = true, 
     <Pf face={ax.side(1020, 0, 1220, 0, EDGE)} cls="lb-pw lb-wall">
       {edge && (
         <div className="lb-edge lb-edge--side" aria-hidden="true">
-          <span className="lb-edge__in">↑ ENTRANCE</span>
+          <span className="lb-edge__in">↑ {t.entrance}</span>
           <span className="lb-edge__logo">
             <LaBor title={null} style={{ height: 50 }} />
             <span>TALLERES</span>
@@ -70,7 +72,7 @@ export function Plan({ ax, places, flat = false, numbered = false, edge = true, 
       className={`lb-pf lb-nl lb-yd${sel === "patio" ? " is-sel" : ""}`}
       style={faceStyle(ax.top(YARD.x0, YARD.y0, YARD.x1, YARD.y1, 0))}
       onClick={() => onPick("patio")}
-      aria-label={`PATIO, ${places.patio.craft}, ${places.patio.tag}`}
+      aria-label={`PATIO, ${places.patio.note}`}
       aria-pressed={sel === "patio"}
     >
       <span className="lb-pl lb-yd__m">
@@ -101,32 +103,22 @@ export function Plan({ ax, places, flat = false, numbered = false, edge = true, 
     lowX(gap[1], x1, y0)
   }
 
-  // los edificios
+  // los edificios: en el techo, solo el nombre
   const seen = new Set<string>()
   for (const [id, X0, Y0, X1, Y1, Z] of BOXES) {
     const first = !seen.has(id)
     seen.add(id)
     const place = places[id]
-    const [label, size, state] = ROOF[id]
-    const w = X1 - X0
-    const h = Y1 - Y0
+    const [label, size] = t.roof[id]
     const terrace = TERRACE.of === id
     if (terrace) {
       add(<Pf face={ax.top(TERRACE.x0, TERRACE.y0, TERRACE.x1, TERRACE.y1, 0)} cls={`lb-pw lb-tr${sel === id || open === id ? " is-on" : ""}`} />)
       wall(ax.side(TERRACE.x0, TERRACE.y0, TERRACE.y1, Z, Z), "lb-pw lb-irono")
     }
-    // por dentro: muros del fondo y piso con su número
+    // por dentro: muros del fondo y piso liso
     wall(ax.front(X0, X1, Y1, Z, Z), "lb-pw lb-inw")
     wall(ax.side(X0, Y0, Y1, Z, Z), "lb-pw lb-inw")
-    add(
-      <Pf face={ax.top(X0, Y0, X1, Y1, 0)} cls={`lb-pw lb-fl${place.available ? " is-av" : ""}`}>
-        {first && (
-          <span className="lb-fn" style={{ paddingTop: Math.round(h * 0.1), fontSize: Math.round(Math.min(w, h) * 0.46) }} aria-hidden="true">
-            {place.n}
-          </span>
-        )}
-      </Pf>,
-    )
+    add(<Pf face={ax.top(X0, Y0, X1, Y1, 0)} cls={`lb-pw lb-fl${place.available ? " is-av" : ""}`} />)
     // por fuera: frente (sur), costado (oriente) y techo
     wall(ax.front(X0, X1, Y0, Z, Z), IRON.has(id) ? "lb-pw lb-ironf" : "lb-pw lb-wall")
     wall(ax.side(X1, Y0, Y1, Z, Z), "lb-pw lb-wall")
@@ -139,25 +131,14 @@ export function Plan({ ax, places, flat = false, numbered = false, edge = true, 
         onClick={() => onPick(id)}
         onMouseEnter={() => onHot(id)}
         onMouseLeave={() => onHot("")}
-        aria-label={`${place.name}, ${place.craft}, ${place.tag}`}
+        aria-label={place.name === place.note ? place.name : `${place.name}, ${place.note}`}
         aria-pressed={sel === id}
         tabIndex={first ? 0 : -1}
       >
-        {numbered ? (
-          <span className="lb-pl lb-rn" style={{ fontSize: Math.round(Math.min(w, h) * 0.5) }}>
-            {first ? place.n : ""}
+        {!bare && (
+          <span className="lb-pl lb-rl" style={{ fontSize: size }}>
+            {label}
           </span>
-        ) : (
-          <>
-            <span className="lb-pl lb-rl" style={{ fontSize: size }}>
-              {label}
-            </span>
-            {first && state && (
-              <span className="lb-pl lb-rs" style={{ fontSize: Math.round(Math.max(13, size * 0.5)) }}>
-                {state}
-              </span>
-            )}
-          </>
         )}
       </button>,
     )

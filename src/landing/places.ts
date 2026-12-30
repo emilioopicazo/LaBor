@@ -6,77 +6,50 @@
 // La fecha de PATIO sale de `src/data/events.ts` (nextEvent).
 // ============================================================
 
-import { nextEvent, type LaborEvent } from "../data/events"
+import { nextEvent } from "../data/events"
+import { COPY, type Lang } from "./copy"
 
 export type PlaceId = "veta" | "mannno" | "contraste" | "p01" | "p03" | "p02" | "nave" | "soon" | "patio"
 
-/** color de la etiqueta en la lista */
-export type TagTone = "plain" | "green" | "orange" | "primer"
+export type Tone = "open" | "soon" | "available" | "plain" | "date"
 
 export interface Place {
   id: PlaceId
-  /** número de hoja (01–09) */
-  n: string
   name: string
-  /** oficio o uso, en dos palabras */
+  /** oficio o uso, en una o dos palabras */
   craft: string
+  /** estado de hoy */
   tag: string
-  tone: TagTone
+  tone: Tone
+  /** lo único que hay que saber, junto al nombre: el oficio de quien ya abrió, el estado de lo demás */
+  note: string
   line: string
   /** el único espacio en renta: techo naranja */
   available?: boolean
 }
 
-/** orden de la lista (y de los números) */
+/** orden de la lista */
 export const ORDER: PlaceId[] = ["veta", "mannno", "contraste", "p01", "p03", "p02", "nave", "soon", "patio"]
 
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+const TONE: Record<Exclude<PlaceId, "patio">, Tone> = { veta: "open", mannno: "open", contraste: "open", p01: "soon", p03: "soon", p02: "available", nave: "plain", soon: "soon" }
 
-function hour(time: string): string {
-  const [hh, mm] = time.split(":").map(Number)
-  const h = ((hh + 11) % 12) + 1
-  return `${h}${mm ? `:${String(mm).padStart(2, "0")}` : ""} ${hh >= 12 ? "pm" : "am"}`
-}
-
-/** "Thursday 14 January" */
-export function eventDay(ev: LaborEvent): string {
-  const [y, m, d] = ev.date.split("-").map(Number)
-  return `${DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} ${MONTHS[m - 1]}`
-}
-
-/** "14 January" */
-export function eventShort(ev: LaborEvent): string {
-  const [, m, d] = ev.date.split("-").map(Number)
-  return `${d} ${MONTHS[m - 1]}`
-}
-
-/** "6 pm to 12:30 am" */
-export function eventHours(ev: LaborEvent): string {
-  return `${hour(ev.start)} to ${hour(ev.end)}`
-}
-
-export function places(now: Date = new Date()): Record<PlaceId, Place> {
+export function places(lang: Lang, now: Date = new Date()): Record<PlaceId, Place> {
+  const t = COPY[lang]
   const ev = nextEvent(now)
-  return {
-    veta: { id: "veta", n: "01", name: "VETA", craft: "Wood", tag: "Open", tone: "plain", line: "Carpentry, design and production in wood." },
-    mannno: { id: "mannno", n: "02", name: "MANNNO", craft: "Metal", tag: "Open", tone: "plain", line: "Ironwork and metalwork." },
-    contraste: { id: "contraste", n: "03", name: "CONTRASTE", craft: "Silver", tag: "Open", tone: "plain", line: "Silver jewelry, production and classes." },
-    p01: { id: "p01", n: "04", name: "Comunal", craft: "Bakery, café", tag: "Opening soon", tone: "green", line: "Bakery and café. Opening soon." },
-    p03: { id: "p03", n: "05", name: "Doggo Care", craft: "Dog grooming", tag: "Opening soon", tone: "green", line: "Dog grooming. Opening soon." },
-    p02: { id: "p02", n: "06", name: "Pabellón 02", craft: "For rent", tag: "Available", tone: "orange", line: "The last space. 80 m²: 45.7 inside, 33.3 terrace.", available: true },
-    nave: { id: "nave", n: "07", name: "The hall", craft: "Events", tag: "For rent", tone: "plain", line: "Events, activations and more. Tell us what you want to do." },
-    soon: { id: "soon", n: "08", name: "Warehouse", craft: "Two levels", tag: "Soon", tone: "green", line: "A two-level warehouse. Not open yet." },
-    patio: ev
-      ? { id: "patio", n: "09", name: "PATIO", craft: "Night market", tag: eventShort(ev), tone: "primer", line: `The night market in our yard. ${eventDay(ev)}, ${eventHours(ev)}.` }
-      : { id: "patio", n: "09", name: "PATIO", craft: "Night market", tag: "Night market", tone: "plain", line: "The night market in our yard. The next date is announced here." },
+  const out = {} as Record<PlaceId, Place>
+  for (const id of Object.keys(TONE) as Array<Exclude<PlaceId, "patio">>) {
+    const c = t.place[id]
+    const tone = TONE[id]
+    out[id] = { id, ...c, tone, note: tone === "open" ? c.craft : c.tag, ...(tone === "available" ? { available: true } : null) }
   }
+  const patio = t.patio(ev)
+  out.patio = { id: "patio", ...patio, tone: ev ? "date" : "plain", note: patio.tag }
+  return out
 }
 
 /** la cinta: lo que hay que saber hoy, en una línea */
-export function ticker(now: Date = new Date()): string[] {
-  const ev = nextEvent(now)
-  return ["One space left · Pabellón 02, 80 m²", "Comunal, opening soon", "Doggo Care, opening soon", ...(ev ? [`PATIO, ${eventDay(ev)}`] : []), "The hall, for events"]
+export function ticker(lang: Lang, now: Date = new Date()): string[] {
+  return COPY[lang].ticker(nextEvent(now))
 }
 
 // ------------------------------------------------------------
@@ -126,18 +99,6 @@ export const STALLS: ReadonlyArray<readonly [number, number, "p" | "r"]> = [
   [664, 470, "r"],
   [664, 566, "p"],
 ]
-
-/** letrero del techo: [texto, tamaño] y estado debajo */
-export const ROOF: Record<Exclude<PlaceId, "patio">, readonly [string, number, string]> = {
-  veta: ["VETA", 34, "Open"],
-  contraste: ["Contraste", 21, "Open"],
-  p01: ["Comunal", 30, "Opening soon"],
-  p02: ["Available", 27, "80 m²"],
-  mannno: ["MANNNO", 27, "Open"],
-  p03: ["Doggo Care", 22, "Opening soon"],
-  soon: ["Soon", 26, ""],
-  nave: ["The hall", 40, "For events"],
-}
 
 export type Spot = PlaceId | "ent" | "hub"
 /** dónde se para quien camina el plano */

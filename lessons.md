@@ -141,11 +141,30 @@
 - **Anunciar un evento cambia el "hoy" de las pruebas**: las comprobaciones de
   "día sin evento" (sin montaje, sin "!") llevan reloj fijo en un día sin anuncio.
 - **La vista previa se saca del sitio mismo**, no de una hoja aparte: así no se
-  desfasa del logo ni del plano. Va con números en los techos (sin nombres ni
-  estados) para que no caduque, y por eso se captura a menos de 1060 px de ancho
+  desfasa del logo ni del plano. Va con el plano limpio (sin nombres ni estados)
+  para que no caduque, y por eso se captura a menos de 1060 px de ancho
   (composición de teléfono) con `deviceScaleFactor` 1.2.
 - **El arte en pixeles se guarda a su tamaño nativo** (480 × 300) y se agranda en
   pantalla; subirlo ya agrandado ×3 pesaba 15 veces más sin verse distinto.
 - **El recorrido anterior no se borra para cambiar la entrada**: quedó detrás de
   `?classic` con sus hojas de estilo cargadas solo ahí. Sus pruebas apuntan a esa
   dirección.
+- **"Se ve un poco AI"** (Emilio, 30 dic): lo delataban las versalitas espaciadas
+  en todo, las pastillas de color por estado, la caja de "SHEET 01 / NOT TO
+  SCALE", la retícula de letras y números en los márgenes y los números de hoja
+  en lista, techos y piso. Fino es: solo nombres, una familia en pocas medidas,
+  gris para lo secundario, líneas de un pixel, un solo acento (el punto naranja
+  del espacio disponible). Si un adorno no dice nada, no va.
+- **La comunicación va en español** (títulos e información). El inglés quedó a
+  elección en el pie (`copy.ts`), no por idioma del navegador: quien abre el
+  sitio ve lo mismo que Emilio. PATIO conserva su fórmula publicada (*Open
+  workshop · Creative bazaar*).
+- **El videojuego se presenta en su propio lugar**: un botón "Play" suelto sobre
+  el plano no se entendía. Tiene su franja (dibujo, qué es, Jugar) y el menú la
+  enlaza; el plano ya no lleva nada del juego encima salvo quien lo camina.
+- **Un `position: absolute` dentro de una caja de ancho 0 parte el texto palabra
+  por palabra**: el titular nuevo (sin `nowrap`) salió en columna. En la hoja,
+  los textos sueltos llevan `white-space: nowrap` o un ancho.
+- **Contra un muro, quien camina se acerca de a poquito** (cada cuadro prueba su
+  paso completo; uno corto sí cabe): una prueba que exigía 0 px de diferencia
+  falló por redondeo. Se compara con 1 px de tolerancia.

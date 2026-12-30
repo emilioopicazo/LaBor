@@ -1,26 +1,38 @@
 // ============================================================
 // LaBor — landing.
-// El plano ES el sitio: una hoja con el predio en axonometría, la
-// lista de quién está y una línea que une las dos cosas. De noche,
-// PATIO. Con Play, el plano se vuelve el mapa del juego.
+// El plano ES el sitio: el predio en axonometría, la lista de quién
+// está y una línea que une las dos cosas. De noche, PATIO.
+// El videojuego tiene su propia sección, más abajo: ahí está Jugar,
+// y al picarle el plano se vuelve el mapa.
 //
 // Dos composiciones con las mismas piezas:
 //   · Sheet (≥ 1060 px): la hoja de 1440 × 900, escalada para caber.
 //   · Stack (teléfono y tableta): todo en columna.
+// Lo que se dice (español; inglés a elección) vive en copy.ts.
 // ============================================================
 
-import { forwardRef, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react"
 import { AX_PHONE, AX_SHEET, makeAx } from "./ax"
+import { COPY, keepLang, startLang, type Copy, type Lang } from "./copy"
 import { generalLink, INSTAGRAM, MAIL, MAPS, PHONE, placeLinks } from "./links"
-import { Lockup, Out } from "./marks"
+import { Lockup, Out, PixelLogo } from "./marks"
 import { Lights, Plan } from "./Plan"
 import { clearWalk, DOOR, ORDER, PIN, places as readPlaces, ticker, type Place, type PlaceId, type Spot } from "./places"
 import "./landing.css"
 
-// el juego (motor, mapa, escenas) se descarga hasta que alguien pica Play
-const Game = lazy(() => import("./Game").then((m) => ({ default: m.Game })))
+// el juego (motor, mapa, escenas) se descarga hasta que alguien pica Jugar
+const loadGame = () => import("./Game").then((m) => ({ default: m.Game }))
+const Game = lazy(loadGame)
 const asset = (name: string) => `${import.meta.env.BASE_URL}assets/landing/${name}`
 const SPRITES = `${import.meta.env.BASE_URL}assets/characters/avatars/creativa.png`
+
+interface Said {
+  lang: Lang
+  t: Copy
+  setLang(lang: Lang): void
+}
+const SaidContext = createContext<Said>({ lang: "es", t: COPY.es, setLang: () => {} })
+const useSaid = () => useContext(SaidContext)
 
 type Facing = "front" | "back" | "right" | "left"
 
@@ -146,7 +158,7 @@ function useHero(points: Record<Spot, readonly [number, number]> | null) {
   const demo = useCallback(
     (k: PlaceId, after: number) => {
       const t = window.setTimeout(() => {
-        if (!used.current && !ref.current.sel && !document.hidden) {
+        if (!used.current && !ref.current.sel && !document.hidden && window.scrollY < 80) {
           pick(k)
           used.current = false
         }
@@ -163,28 +175,41 @@ type Hero = ReturnType<typeof useHero>
 
 // ------------------------------------------------------------ piezas
 
-function Tag({ place }: { place: Place }) {
-  return <span className={`lb-rt lb-rt--${place.tone}`}>{place.tag}</span>
+/** día / noche: de noche el patio es PATIO */
+function Switch({ hero }: { hero: Hero }) {
+  const { t } = useSaid()
+  const { st, setNight } = hero
+  return (
+    <div className="lb-sw" role="group" aria-label={t.list.dayNight}>
+      <button type="button" aria-pressed={!st.night} onClick={() => setNight(false)}>
+        {t.list.day}
+      </button>
+      <button type="button" aria-pressed={st.night} onClick={() => setNight(true)}>
+        {t.list.night}
+      </button>
+    </div>
+  )
 }
 
+/** quién está: el nombre y lo único que hay que saber. Al elegir, su línea y a dónde escribir. */
 function Legend({ places, hero, style }: { places: Record<PlaceId, Place>; hero: Hero; style?: CSSProperties }) {
+  const { lang, t } = useSaid()
   const { st, pick, setHot } = hero
   return (
-    <div className="lb-lg" style={style}>
+    <div className={`lb-lg${st.sel ? " has-sel" : ""}`} style={style}>
       <div className="lb-lg__head">
-        <h2 className="lb-cap">Who’s here</h2>
-        <span className="lb-cap lb-cap--soft">Tap to walk in</span>
+        <h2 className="lb-lg__t">{t.list.title}</h2>
+        <Switch hero={hero} />
       </div>
       {ORDER.map((id, n) => {
         const p = places[id]
         const on = st.sel === id
-        const links = placeLinks(id)
+        const links = placeLinks(lang, id)
         return (
-          <div key={id} className={`lb-row${on ? " is-sel" : ""}${st.hot === id ? " is-hot" : ""}`} style={{ animationDelay: `${(0.5 + n * 0.05).toFixed(2)}s` }}>
+          <div key={id} className={`lb-row${on ? " is-sel" : ""}${st.hot === id ? " is-hot" : ""}`} style={{ animationDelay: `${(0.45 + n * 0.04).toFixed(2)}s` }}>
             <button type="button" className="lb-rowh" onClick={() => pick(id)} onMouseEnter={() => setHot(id)} onMouseLeave={() => setHot("")} aria-expanded={on} aria-controls={`lb-more-${id}`}>
-              <span className="lb-rnum">{p.n}</span>
               <span className="lb-rm">{p.name}</span>
-              <Tag place={p} />
+              <span className={`lb-rt${p.available ? " lb-rt--av" : ""}`}>{p.note}</span>
             </button>
             <div className="lb-more" id={`lb-more-${id}`}>
               <div className="lb-mi">
@@ -209,48 +234,14 @@ function Legend({ places, hero, style }: { places: Record<PlaceId, Place>; hero:
   )
 }
 
-function TitleBlock({ style }: { style?: CSSProperties }) {
+function Headline({ className = "", style }: { className?: string; style?: CSSProperties }) {
+  const { t } = useSaid()
   return (
-    <div className="lb-tb" style={style}>
-      <div className="lb-tbr">
-        <span>LaBor Talleres</span>
-        <span>Sheet 01</span>
-      </div>
-      <div className="lb-tbr">
-        <span>Calle Cobá esq. Calle 12 Sur</span>
-      </div>
-      <div className="lb-tbr">
-        <span>La Veleta, Tulum</span>
-        <span>Not to scale</span>
-      </div>
-    </div>
+    <h1 className={`lb-h1 ${className}`} style={style}>
+      {t.h1[0]} <span>{t.h1[1]}</span>
+    </h1>
   )
 }
-
-function Switch({ hero, style }: { hero: Hero; style?: CSSProperties }) {
-  const { st, setNight } = hero
-  return (
-    <div className="lb-sw" role="group" aria-label="Day or night" style={style}>
-      <button type="button" aria-pressed={!st.night} onClick={() => setNight(false)}>
-        Day
-      </button>
-      <button type="button" aria-pressed={st.night} onClick={() => setNight(true)}>
-        Night
-      </button>
-    </div>
-  )
-}
-
-const PlayButton = forwardRef<HTMLButtonElement, { onPlay(): void; style?: CSSProperties }>(function PlayButton({ onPlay, style }, ref) {
-  return (
-    <button ref={ref} type="button" className="lb-play" onClick={onPlay} style={style} aria-label="Play: walk the yard">
-      <span className="lb-plate lb-plate--play">
-        <i className="lb-tri" aria-hidden="true" />
-        Play
-      </span>
-    </button>
-  )
-})
 
 function Ticker({ items }: { items: string[] }) {
   const run = (
@@ -258,7 +249,7 @@ function Ticker({ items }: { items: string[] }) {
       {items.map((t) => (
         <span key={t}>
           {t}
-          <i aria-hidden="true">—</i>
+          <i aria-hidden="true" />
         </span>
       ))}
     </span>
@@ -275,25 +266,69 @@ function Ticker({ items }: { items: string[] }) {
   )
 }
 
+/**
+ * El videojuego: su pantalla de inicio. Es otro universo (pixeles, placas, Handjet)
+ * y por eso vive en su propia franja, con Jugar donde se entiende qué es.
+ */
+function GameBand({ night, onPlay, playRef, z }: { night: boolean; onPlay(): void; playRef?: RefObject<HTMLButtonElement>; z?: number }) {
+  const { t } = useSaid()
+  const inner = (
+    <>
+      <div className="lb-gs__art">
+        <img className={night ? "" : "is-on"} src={asset("key-day.png")} alt={night ? "" : t.game.art} width={480} height={300} loading="lazy" decoding="async" />
+        <img className={night ? "is-on" : ""} src={asset("key-night.png")} alt={night ? t.game.artNight : ""} width={480} height={300} loading="lazy" decoding="async" />
+        <span className="lb-plate lb-gs__logo" aria-hidden="true">
+          <PixelLogo style={{ height: "calc(var(--s) * 11px)" }} />
+        </span>
+      </div>
+      <div className="lb-gs__dlg">
+        <h2 className="lb-plate is-or lb-gs__tag" id="lb-gs-t">
+          {t.game.tag}
+        </h2>
+        <p className="lb-gs__t">
+          {t.game.text}
+          <i className="lb-caret" aria-hidden="true" />
+        </p>
+        <button ref={playRef} type="button" className="lb-plate is-or lb-play" onClick={onPlay} onPointerEnter={() => void loadGame()} onFocus={() => void loadGame()} aria-label={t.game.playLabel}>
+          <i className="lb-tri" aria-hidden="true" />
+          {t.game.play}
+        </button>
+      </div>
+    </>
+  )
+  return (
+    <section className={`lb-gs${z === undefined ? " lb-gs--stack" : ""}`} id="juego" aria-labelledby="lb-gs-t">
+      {z === undefined ? (
+        inner
+      ) : (
+        <div className="lb-fit" style={{ height: 640 * z }}>
+          <div className="lb-gs__in">{inner}</div>
+        </div>
+      )}
+    </section>
+  )
+}
+
 function Contact() {
+  const { lang, t } = useSaid()
   return (
     <>
       <div className="lb-ft__col">
-        <h3 className="lb-ft__k">Visit</h3>
+        <h3 className="lb-ft__k">{t.foot.visit}</h3>
         <p>
           Calle Cobá esq. Calle 12 Sur
           <br />
           La Veleta, Tulum
           <br />
           <a className="lb-u" href={MAPS} target="_blank" rel="noopener">
-            Open in Maps
+            {t.foot.maps}
           </a>
         </p>
       </div>
       <div className="lb-ft__col">
-        <h3 className="lb-ft__k">Write</h3>
+        <h3 className="lb-ft__k">{t.foot.write}</h3>
         <p>
-          <a href={generalLink()} target="_blank" rel="noopener">
+          <a href={generalLink(lang)} target="_blank" rel="noopener">
             WhatsApp {PHONE}
           </a>
           <br />
@@ -308,113 +343,128 @@ function Contact() {
   )
 }
 
+/** la última línea del pie: la marca, el otro idioma y la página de datos */
+function FootEnd({ className = "", style }: { className?: string; style?: CSSProperties }) {
+  const { t, setLang } = useSaid()
+  return (
+    <p className={`lb-ft__end ${className}`} style={style}>
+      <span>LaBor Talleres</span>
+      <button type="button" className="lb-ft__lang" onClick={() => setLang(t.foot.otherLang)} lang={t.foot.otherLang}>
+        {t.foot.other}
+      </button>
+      <a href={`${import.meta.env.BASE_URL}acerca/`} lang="es" hrefLang="es">
+        {t.foot.about}
+      </a>
+    </p>
+  )
+}
+
 // ------------------------------------------------------------ escritorio: la hoja
 
 /** `inert` todavía no está en los tipos de React 18: mientras se juega, el plano de abajo no recibe foco ni clics */
 const INERT = { inert: "" } as object
 
-const LEGEND_X = 1110
-const LEGEND_Y = 286
-const ROW_H = 37
+/** la lista, centrada a la altura del plano: [x, y, ancho], alto del encabezado y de cada fila */
+const LEGEND_X = 1084
+const LEGEND_Y = 364
+const LEGEND_W = 292
+const HEAD_H = 42
+const ROW_H = 40
 
 function Sheet({ places, hero, z }: { places: Record<PlaceId, Place>; hero: Hero; z: number }) {
+  const { lang, t } = useSaid()
   const { st, pick, setGame, setNight, setHot } = hero
   const ax = useMemo(() => makeAx(AX_SHEET), [])
-  const playRef = useRef<HTMLButtonElement>(null)
+  const gameNav = useRef<HTMLAnchorElement>(null)
+  const waiting = useRef(0)
 
   // quien camina: un sprite de 16 × 28 al doble, con los pies en la puerta
   const [wx, wy] = ax.point(...DOOR[st.at])
-  const [gx, gy] = ax.point(...DOOR.ent)
 
   const leader = useMemo(() => {
     if (!st.sel) return null
     const [px, py] = ax.point(...PIN[st.sel])
-    const ry = LEGEND_Y + 28 + ORDER.indexOf(st.sel) * ROW_H + ROW_H / 2
-    const sx = LEGEND_X - 2
-    const ex = sx - 20
+    const ry = LEGEND_Y + HEAD_H + ORDER.indexOf(st.sel) * ROW_H + ROW_H / 2
+    const sx = LEGEND_X - 6
+    const ex = sx - 18
     return { px, py, ry, sx, ex, len: Math.hypot(px - ex, py - ry), deg: (Math.atan2(py - ry, px - ex) * 180) / Math.PI }
   }, [ax, st.sel])
 
+  // Jugar está más abajo, en la sección del juego: la página sube a la hoja y el plano se vuelve mapa
+  const play = useCallback(() => {
+    void loadGame()
+    window.cancelAnimationFrame(waiting.current)
+    if (window.scrollY < 4) {
+      setGame(true)
+      return
+    }
+    window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" })
+    const t0 = performance.now()
+    const arrive = () => {
+      if (window.scrollY < 4 || performance.now() - t0 > 1600) setGame(true)
+      else waiting.current = window.requestAnimationFrame(arrive)
+    }
+    waiting.current = window.requestAnimationFrame(arrive)
+  }, [setGame])
+  useEffect(() => () => window.cancelAnimationFrame(waiting.current), [])
+
   const exit = useCallback(() => {
     setGame(false)
-    // el foco vuelve a donde estaba: el botón de Play
-    window.setTimeout(() => playRef.current?.focus({ preventScroll: true }), 60)
+    // el foco vuelve a la hoja: al enlace del juego, que es por donde se entra
+    window.setTimeout(() => gameNav.current?.focus({ preventScroll: true }), 60)
   }, [setGame])
 
   const cls = ["lb-hero", st.night ? "is-night" : "", st.game ? "is-game" : "", st.moving ? "is-mv" : "", st.walking ? "is-walking" : ""].filter(Boolean).join(" ")
 
   return (
     <>
-      <div className={`lb-band${st.night ? " is-night" : ""}`}>
+      <div className={`lb-band${st.night ? " is-night" : ""}${st.game ? " is-game" : ""}`}>
+        <img className="lb-ptx" src={asset("paper.webp")} alt="" decoding="async" />
         <div className="lb-fit" style={{ height: 900 * z }}>
-          <section className={cls} aria-label="LaBor Talleres: the plan">
-            <img className="lb-ptx" src={asset("paper.webp")} alt="" decoding="async" />
+          <section className={cls} aria-label={t.plan}>
             <div className="lb-ed" {...(st.game ? INERT : null)}>
-              <div className="lb-fr" aria-hidden="true" />
-              {"ABCDEF".split("").map((c, i) => (
-                <span key={c} className="lb-gr" style={{ left: 120 + i * 240, top: 22 }} aria-hidden="true">
-                  {c}
-                </span>
-              ))}
-              {[1, 2, 3, 4].map((n, i) => (
-                <span key={n} className="lb-gr" style={{ left: 24, top: 160 + i * 200 }} aria-hidden="true">
-                  {n}
-                </span>
-              ))}
-              <Lockup className="lb-abs" style={{ left: 64, top: 44, fontSize: 160 }} />
-              <nav className="lb-nav" aria-label="Sections">
+              <Lockup className="lb-abs" style={{ left: 64, top: 44, fontSize: 150 }} />
+              <nav className="lb-nav" aria-label={t.nav.label}>
                 <button type="button" className="lb-nv" onClick={() => pick("veta", false)}>
-                  Workshops
-                </button>
-                <button type="button" className="lb-nv" onClick={() => pick("p02", false)}>
-                  Spaces
+                  {t.nav.workshops}
                 </button>
                 <button type="button" className="lb-nv" onClick={() => pick("nave", false)}>
-                  Events
+                  {t.nav.events}
                 </button>
                 <button type="button" className="lb-nv" onClick={() => pick("patio", false)}>
-                  PATIO
+                  {t.nav.patio}
                 </button>
+                <a ref={gameNav} className="lb-nv" href="#juego">
+                  {t.nav.game}
+                </a>
                 <a className="lb-nv" href="#contact">
-                  Contact
+                  {t.nav.contact}
                 </a>
                 <button type="button" className="lb-cta" onClick={() => pick("p02", false)}>
-                  One space left
+                  {t.nav.cta}
                 </button>
               </nav>
-              <h1 className="lb-h1 lb-abs" style={{ left: 60, top: 142 }}>
-                Workshops around a yard.
-              </h1>
-              <p className="lb-in lb-abs" style={{ left: 64, top: 236, width: 268 }}>
-                Wood, metal and silver are worked here. One space is left.
-              </p>
-              <Switch hero={hero} style={{ position: "absolute", left: 64, top: 372 }} />
-              <div className="lb-na" aria-hidden="true" style={{ left: 66, top: 446 }}>
-                <i />
-                <b>N</b>
-              </div>
-              <Legend places={places} hero={hero} style={{ position: "absolute", left: LEGEND_X, top: LEGEND_Y, width: 266 }} />
-              <TitleBlock style={{ position: "absolute", left: LEGEND_X, top: 768, width: 266 }} />
+              <Headline className="lb-abs" style={{ left: 63, top: 150 }} />
+              <Legend places={places} hero={hero} style={{ position: "absolute", left: LEGEND_X, top: LEGEND_Y, width: LEGEND_W }} />
             </div>
 
             <div className="lb-plan" style={{ "--lw": `${AX_SHEET.lw}px` } as CSSProperties} {...(st.game ? INERT : null)}>
-              <Plan ax={ax} places={places} flat={st.game} sel={st.sel} open={st.open} hot={st.hot} onPick={pick} onHot={setHot} />
+              <Plan ax={ax} t={t} places={places} flat={st.game} sel={st.sel} open={st.open} hot={st.hot} onPick={pick} onHot={setHot} />
             </div>
             <Lights ax={ax} />
 
             <div className="lb-ed" {...(st.game ? INERT : null)}>
               {leader && (
                 <div className="lb-ld" key={st.sel} aria-hidden="true">
-                  <i className="lb-lh" style={{ left: leader.ex, top: leader.ry - 1, width: leader.sx - leader.ex }} />
-                  <i className="lb-la" style={{ left: leader.ex, top: leader.ry - 1, width: leader.len, transform: `rotate(${leader.deg.toFixed(2)}deg)` }} />
-                  <i className="lb-dot" style={{ left: leader.px - 6, top: leader.py - 6 }} />
+                  <i className="lb-lh" style={{ left: leader.ex, top: leader.ry - 0.75, width: leader.sx - leader.ex }} />
+                  <i className="lb-la" style={{ left: leader.ex, top: leader.ry - 0.75, width: leader.len, transform: `rotate(${leader.deg.toFixed(2)}deg)` }} />
+                  <i className="lb-dot" style={{ left: leader.px - 4.5, top: leader.py - 4.5 }} />
                 </div>
               )}
               <div className="lb-walker" data-face={st.facing} style={{ left: Math.round(wx - 16), top: Math.round(wy - 52), transitionDuration: `${st.ms}ms` }} aria-hidden="true">
                 <i className="lb-walker__sh" />
                 <i className="lb-walker__sp" style={{ backgroundImage: `url(${SPRITES})` }} />
               </div>
-              <PlayButton ref={playRef} onPlay={() => setGame(true)} style={{ left: Math.round(gx + 30), top: Math.round(gy - 48) }} />
             </div>
 
             <div className="lb-gm" aria-hidden={!st.game}>
@@ -424,36 +474,29 @@ function Sheet({ places, hero, z }: { places: Record<PlaceId, Place>; hero: Hero
               <img className={`lb-m lb-mC${st.night ? " is-on" : ""}`} src={asset("map-night.png")} alt="" decoding="async" />
               {st.game && (
                 <Suspense fallback={null}>
-                  <Game places={places} night={st.night} onNight={setNight} startAt={st.at === "hub" ? "patio" : st.at} onExit={exit} layout="frame" />
+                  <Game lang={lang} t={t} places={places} night={st.night} onNight={setNight} startAt={st.at === "hub" ? "patio" : st.at} onExit={exit} layout="frame" />
                 </Suspense>
               )}
             </div>
           </section>
         </div>
       </div>
-      <Ticker items={ticker()} />
+      <Ticker items={ticker(lang)} />
+      <GameBand night={st.night} onPlay={play} z={z} />
       <footer className="lb-ft" id="contact">
         <div className="lb-fit" style={{ height: 540 * z }}>
           <div className="lb-ft__in">
             <Lockup className="lb-abs" style={{ left: 64, top: 72, fontSize: 620 }} />
             <h2 className="lb-ft__h lb-abs" style={{ left: 760, top: 84 }}>
-              Come by.
+              {t.foot.h[0]}
               <br />
-              The door is open.
+              {t.foot.h[1]}
             </h2>
             <div className="lb-ft__cols lb-abs" style={{ left: 760, top: 300 }}>
               <Contact />
             </div>
             <div className="lb-ft__rule lb-abs" style={{ left: 64, top: 470, width: 1312 }} />
-            <p className="lb-cap lb-abs" style={{ left: 64, top: 490, fontSize: 13 }}>
-              LaBor Talleres
-            </p>
-            <a className="lb-cap lb-ft__es lb-abs" style={{ left: 300, top: 490, fontSize: 13 }} href={`${import.meta.env.BASE_URL}acerca/`} lang="es" hrefLang="es">
-              En español
-            </a>
-            <p className="lb-cap lb-abs" style={{ right: 64, top: 490, fontSize: 13 }}>
-              Studios and workshops around a yard
-            </p>
+            <FootEnd className="lb-abs" style={{ left: 64, top: 486, width: 1312 }} />
           </div>
         </div>
       </footer>
@@ -468,9 +511,11 @@ const SMALL_W = 367
 const SMALL_H = 223
 
 function Stack({ places, hero }: { places: Record<PlaceId, Place>; hero: Hero }) {
+  const { lang, t } = useSaid()
   const { st, pick, setGame, setNight, setHot } = hero
   const ax = useMemo(() => makeAx(AX_PHONE), [])
   const boxRef = useRef<HTMLDivElement>(null)
+  const playRef = useRef<HTMLButtonElement>(null)
   const [k, setK] = useState(1)
   useEffect(() => {
     const box = boxRef.current!
@@ -491,6 +536,11 @@ function Stack({ places, hero }: { places: Record<PlaceId, Place>; hero: Hero })
     [pick, st.sel],
   )
 
+  const exit = useCallback(() => {
+    setGame(false)
+    window.setTimeout(() => playRef.current?.focus({ preventScroll: true }), 60)
+  }, [setGame])
+
   return (
     <>
       <div className={`lb-band lb-stack${st.night ? " is-night" : ""}`}>
@@ -498,53 +548,40 @@ function Stack({ places, hero }: { places: Record<PlaceId, Place>; hero: Hero })
           <header className="lb-s-top">
             <Lockup style={{ fontSize: 112 }} />
             <button type="button" className="lb-cta" onClick={() => choose("p02")}>
-              One space left
+              {t.nav.cta}
             </button>
           </header>
-          <h1 className="lb-h1 lb-s-h1">
-            Workshops <br />
-            around a yard.
-          </h1>
-          <p className="lb-in lb-s-in">Wood, metal and silver are worked here. One space is left.</p>
+          <Headline className="lb-s-h1" />
           <div className="lb-s-plan" ref={boxRef} style={{ height: SMALL_H * k }}>
             <div className={`lb-hero lb-hero--small${st.night ? " is-night" : ""}`} style={{ width: SMALL_W, height: SMALL_H, transform: `scale(${k})` }}>
               <div className="lb-plan" style={{ "--lw": `${AX_PHONE.lw}px` } as CSSProperties}>
-                <Plan ax={ax} places={places} numbered edge={false} sel={st.sel} open={st.open} hot={st.hot} onPick={choose} onHot={setHot} />
+                <Plan ax={ax} t={t} places={places} bare edge={false} sel={st.sel} open="" hot={st.hot} onPick={choose} onHot={setHot} />
               </div>
             </div>
           </div>
           <Legend places={places} hero={hero} />
-          <div className="lb-s-acts">
-            <Switch hero={hero} />
-            <PlayButton onPlay={() => setGame(true)} />
-          </div>
-          <TitleBlock />
         </div>
       </div>
-      <Ticker items={ticker()} />
+      <Ticker items={ticker(lang)} />
+      <GameBand night={st.night} onPlay={() => setGame(true)} playRef={playRef} />
       <footer className="lb-ft lb-ft--stack" id="contact">
         <div className="lb-s-col">
           <Lockup className="lb-ft__logo" />
           <h2 className="lb-ft__h">
-            Come by.
+            {t.foot.h[0]}
             <br />
-            The door is open.
+            {t.foot.h[1]}
           </h2>
           <div className="lb-ft__cols">
             <Contact />
           </div>
           <div className="lb-ft__rule" />
-          <p className="lb-ft__end">
-            <span className="lb-cap">LaBor Talleres</span>
-            <a className="lb-cap lb-ft__es" href={`${import.meta.env.BASE_URL}acerca/`} lang="es" hrefLang="es">
-              En español
-            </a>
-          </p>
+          <FootEnd />
         </div>
       </footer>
       {st.game && (
         <Suspense fallback={<div className="lb-g lb-g--full" />}>
-          <Game places={places} night={st.night} onNight={setNight} startAt={st.sel && st.sel !== "patio" ? st.sel : "ent"} onExit={() => setGame(false)} layout="full" />
+          <Game lang={lang} t={t} places={places} night={st.night} onNight={setNight} startAt={st.sel && st.sel !== "patio" ? st.sel : "ent"} onExit={exit} layout="full" />
         </Suspense>
       )}
     </>
@@ -558,8 +595,9 @@ function measure() {
   const vh = window.innerHeight
   // desde 1060 px cabe la hoja (a 0.74 de su tamaño; la letra chica se compensa en CSS)
   const wide = vw >= 1060
-  // la hoja cabe entera en la ventana (sin bajar de .85 para que la letra se lea)
-  const z = wide ? Math.min(1.7, Math.min(vw / 1440, Math.max(vh / 900, 0.85))) : 1
+  // la hoja y la cinta caben enteras en la ventana (sin bajar de .85 para que la letra se lea):
+  // la cinta al pie de la ventana avisa que abajo hay más (el videojuego, el contacto)
+  const z = wide ? Math.min(1.7, Math.min(vw / 1440, Math.max(vh / (900 + 46), 0.85))) : 1
   return { wide, z: Math.round(z * 1000) / 1000 }
 }
 
@@ -575,7 +613,23 @@ export function Landing(): ReactNode {
     return () => window.removeEventListener("resize", on)
   }, [])
 
-  const places = useMemo(() => readPlaces(), [])
+  // el idioma: español; quien elige inglés en el pie lo conserva en su navegador
+  const [lang, setLangState] = useState<Lang>(startLang)
+  const setLang = useCallback((next: Lang) => {
+    keepLang(next)
+    setLangState(next)
+  }, [])
+  const said = useMemo<Said>(() => ({ lang, t: COPY[lang], setLang }), [lang, setLang])
+  useEffect(() => {
+    const html = document.documentElement
+    const was = html.lang
+    html.lang = COPY[lang].htmlLang
+    return () => {
+      html.lang = was
+    }
+  }, [lang])
+
+  const places = useMemo(() => readPlaces(lang), [lang])
   const points = useMemo(() => {
     if (!fit.wide) return null
     const ax = makeAx(AX_SHEET)
@@ -605,12 +659,14 @@ export function Landing(): ReactNode {
       const t = window.setTimeout(() => pick(id, false), 500)
       return () => window.clearTimeout(t)
     }
-    return !linked.current && fit.wide ? demo("p02", 1600) : undefined
+    return !linked.current && fit.wide && !window.location.hash ? demo("p02", 1600) : undefined
   }, [fit.wide, demo, pick])
 
   return (
-    <main className="lb" lang="en" style={{ "--z": fit.z } as CSSProperties}>
-      {fit.wide ? <Sheet places={places} hero={hero} z={fit.z} /> : <Stack places={places} hero={hero} />}
-    </main>
+    <SaidContext.Provider value={said}>
+      <main className="lb" lang={said.t.htmlLang} style={{ "--z": fit.z } as CSSProperties}>
+        {fit.wide ? <Sheet places={places} hero={hero} z={fit.z} /> : <Stack places={places} hero={hero} />}
+      </main>
+    </SaidContext.Provider>
   )
 }
