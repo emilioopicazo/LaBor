@@ -1,6 +1,7 @@
 // ============================================================
-// LA BOR — prueba de humo de extremo a extremo (Playwright).
-// Vive en el repo para sobrevivir a reinicios del contenedor.
+// LA BOR — prueba de humo del recorrido anterior (Phaser), que ahora
+// se abre con ?classic, y de /acerca/. El landing tiene la suya:
+// tests/landing.mjs. Viven en el repo para sobrevivir a reinicios del contenedor.
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/smoke.mjs [ANCHOxALTO]      (default 390x844)
 // Variables: LABOR_URL (default http://localhost:4173), LABOR_SHOTS (carpeta de capturas, opcional)
@@ -31,7 +32,7 @@ async function open({ seen = true, clock = null } = {}) {
   page.on("console", (m) => m.type() === "error" && errors.push("console: " + m.text().slice(0, 200)))
   if (clock) await page.clock.setFixedTime(new Date(clock))
   if (seen) await page.addInitScript((p) => { localStorage.setItem("labor.profile.v1", JSON.stringify(p)); localStorage.setItem("labor.intro.v2", "1") }, PROFILE)
-  await page.goto(URL + "/", { waitUntil: "domcontentloaded" })
+  await page.goto(URL + "/?classic", { waitUntil: "domcontentloaded" })
   const api = {
     page, ctx, errors,
     waitFor: async (fn, timeout = 12000, step = 100) => { const t0 = Date.now(); while (Date.now() - t0 < timeout) { if (await fn()) return true; await page.waitForTimeout(step) } return false },
@@ -76,7 +77,8 @@ const ids = st.interactables.map((i) => i.id)
 check("interiores sin botón de puerta; cerrados con puerta", !ids.includes("pabellon-02-door") && !ids.includes("pabellon-04-door") && ids.includes("pabellon-01-door") && ids.includes("pabellon-03-door"), ids.join(","))
 check("techos de interiores registrados", ["pabellon-04", "pabellon-02", "nave"].every((k) => st.roofs.some((r) => r.key === k && r.alpha === 1)) && !st.roofs.some((r) => r.key === "pabellon-03"), JSON.stringify(st.roofs))
 check("nave: un solo letrero (sin módulos NAVE 01–03)", ids.includes("nave-info") && !ids.some((i) => /^nave-0\d/.test(i)) && st.interactables.find((i) => i.id === "nave-info").action === "MÁS INFO", ids.filter((i) => i.startsWith("nave")).join(","))
-check("sin obra ni albañiles", st.npcs.length === 0 && st.workers === undefined, JSON.stringify(st.npcs))
+// con un PATIO anunciado hay dos personas montando el bazar; lo que no debe volver es la obra
+check("sin obra ni albañiles", !st.npcs.some((n) => n.worker) && st.workers === undefined, JSON.stringify(st.npcs))
 await t.shot("ingreso")
 
 // geometría
@@ -341,9 +343,9 @@ await t.ctx.close()
   s = await b.state()
   check("día del bazar: montado con 8 puestos", s.bazaar.stage === "mounted" && s.bazaar.stalls.length === 8 && s.npcs.length === 3, JSON.stringify({ stage: s.bazaar.stage, stalls: s.bazaar.stalls.length, npcs: s.npcs.length }))
   await b.ctx.close()
-  const c = await open(); await c.enter()
+  const c = await open({ clock: "2027-02-01T12:00:00-05:00" }); await c.enter()
   s = await c.state()
-  check("hoy: sin bazar ni '!'", s.bazaar.stage === "none" && s.notices.length === 0)
+  check("sin evento próximo: sin bazar ni '!'", s.bazaar.stage === "none" && s.notices.length === 0)
   await c.ctx.close()
 }
 
@@ -360,9 +362,9 @@ await t.ctx.close()
   const home = await (await r.page.request.get(URL + "/")).text()
   check("inicio: metadatos sin naves en renta", !/naves|Nave 0\d|nave en renta/i.test(home) && home.includes("Renta para eventos y activaciones"), (home.match(/[^.>]{0,40}naves?[^.<]{0,40}/gi) || []).slice(0, 4).join(" | "))
   const tipo = async (ruta) => ((await r.page.request.get(URL + ruta)).headers()["content-type"] ?? "")
-  check("vista previa: imagen nueva en inicio y /acerca/, la vieja ya no se sirve", home.includes("/og/labor-og-v2.jpg") && html.includes("/og/labor-og-v2.jpg") && !home.includes("labor-og.jpg") && !html.includes("labor-og.jpg") && (await tipo("/og/labor-og-v2.jpg")).includes("image/jpeg") && !(await tipo("/og/labor-og.jpg")).includes("image"))
+  check("vista previa: imagen nueva en inicio y /acerca/, la vieja ya no se sirve", home.includes("/og/labor-og-v4.jpg") && html.includes("/og/labor-og-v4.jpg") && !home.includes("labor-og.jpg") && !html.includes("labor-og.jpg") && (await tipo("/og/labor-og-v4.jpg")).includes("image/jpeg") && !(await tipo("/og/labor-og-v3.jpg")).includes("image/jpeg") && !(await tipo("/og/labor-og-v2.jpg")).includes("image/jpeg") && !(await tipo("/og/labor-og.jpg")).includes("image"))
   check("planos de origen fuera del sitio público", !(await tipo("/assets/reference/labor-master-plan.png")).includes("image") && !(await tipo("/assets/reference/labor-plan-48px.png")).includes("image") && !(await tipo("/assets/reference/260823_TRAMA-layout.pdf")).includes("pdf") && !(await tipo("/reference/labor-master-plan.png")).includes("image"))
-  check("/acerca/: estados, Juan y sin precios", (body.match(/PRÓXIMA APERTURA/g) || []).length === 2 && body.includes("RESERVADO") && body.includes("Juan") && !/\$\s?\d|EN OBRA|noviembre/i.test(body))
+  check("/acerca/: estados de hoy (02 disponible, 04 de VETA, Comunal y Doggo Care por abrir), Juan y sin precios", (body.match(/PRÓXIMA APERTURA/g) || []).length === 2 && body.includes("Comunal") && body.includes("Doggo Care") && !body.includes("RESERVADO") && body.includes("Juan") && !/\$\s?\d|EN OBRA|noviembre/i.test(body))
   await r.ctx.close()
 }
 

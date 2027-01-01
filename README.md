@@ -1,17 +1,26 @@
 # LA BOR — TALLERES
 
-Mundo 2D explorable del complejo de talleres La Bor (Tulum, Q.R.).
+El sitio de La Bor (labortulum.com): complejo de talleres en La Veleta, Tulum, Q.R.
 
-> **"No navegar la página. Recorrer el taller."**
->
-> V0: *puedo caminar por La Bor.* · V1: *puedo hacer cosas dentro de La Bor.* · **V2: *se siente como un juego pequeño y real, primero en el teléfono.***
+> **El plano es el sitio.** El predio en axonometría, la lista de quién está y
+> una línea de plano que une las dos cosas. De noche, PATIO. Más abajo, el
+> **videojuego** tiene su propia sección: con **Jugar**, la página sube y el
+> plano se vuelve un mapa en pixel art que se recorre caminando.
 
-La arquitectura física de La Bor es la interfaz. Una intro breve dice qué es
-La Bor, eliges tu personaje, el portón se abre y apareces en el **INGRESO
-real** (Calle 12 Sur). Caminas por el patio trazado del plano, entras a los
-talleres, ganas un componente en cada minijuego de los residentes y armas
-**LA PIEZA CENTRAL** en el pedestal. Cada espacio disponible tiene su renta y
-un botón para mandar propuesta por WhatsApp.
+> **Estado, ramas y cómo se despliega: `CLAUDE.md`.** La rama por defecto es
+> producción: cada push se publica solo en labortulum.com.
+
+Desde dic 2026 la entrada es el **landing** (`src/landing/`): editorial, **en
+inglés** como toda la comunicación de la marca (el español se elige en el pie),
+con la marca nueva (LaBor + TALLERES, papel / tinta / primer / naranja / verde máquina).
+Fino: solo nombres (sin números de hoja), gris para lo secundario, líneas de un
+pixel, sin pastillas de color ni cajas. El juego vive **dentro** del landing y
+lo apoya: no es la entrada, no tiene selector de personaje ni misión, y es otro
+universo visual (pixeles, placas, Handjet), por eso va en su franja.
+
+El recorrido anterior (Phaser: intro, personaje, LA HORA, minijuegos, cartas)
+sigue completo en el repo, **sin enlazar**: se abre con `?classic`. Todo lo que
+este documento explica a partir de "El recorrido anterior" es de esa versión.
 
 ---
 
@@ -23,6 +32,81 @@ npm run dev        # desarrollo → http://localhost:5173
 npm run build      # typecheck + build de producción → dist/
 npm run preview    # sirve el build de producción
 ```
+
+## El landing (`src/landing/`)
+
+```
+Landing.tsx   la página: estado de la hoja (lugar elegido, noche, juego), idioma y las dos composiciones
+                · Sheet (≥ 1060 px): la hoja de 1440 × 900, escalada con --z para que quepa en la
+                  ventana junto con la cinta (la cinta al pie avisa que abajo hay más)
+                · Stack (teléfono y tableta): todo en columna, plano limpio (sin letreros)
+              y debajo de la hoja: la cinta, la sección del videojuego (GameBand) y el pie
+Plan.tsx      el predio en axonometría: cada cara es un rectángulo HTML con su matriz CSS (ax.ts);
+              los techos son botones (solo llevan el nombre) y, al jugar, se aplanan sobre el mapa
+copy.ts       QUÉ SE DICE, en español y en inglés: titular, menú, los nueve lugares (nombre, oficio,
+              estado, una línea), letreros de los techos, la sección del juego, el juego y el pie.
+              `DEFAULT_LANG` es el idioma con el que abre el sitio
+places.ts     los nueve lugares armados para el idioma elegido y la geometría del plano
+links.ts      A DÓNDE LLEVA CADA BOTÓN: WhatsApp con el mensaje ya escrito (en el idioma en que se
+              lee el sitio), Instagram, Maps, calendario
+Game.tsx      el juego: mapa (canvas), letreros, tarjetas de cada lugar, índice; teclado, toque y rutas
+engine.ts     lógica pura: dónde se pisa, ruta A*, paso por cuadro, cuadro del sprite
+world.ts      EL MAPA EN NÚMEROS: zonas pisables, estorbos (y los puestos de noche) y puertas, en px del mapa
+marks.tsx     el logo (vector), el rótulo de PATIO y el logo en pixeles
+landing.css   todo con prefijo `lb-` para no cruzarse con las hojas del recorrido anterior
+```
+
+- **Arte** en `public/assets/landing/`: `map-day.png` y `map-night.png` (480 × 300 px
+  nativos; se pintan con `image-rendering: pixelated`), dos mosaicos para el paso
+  plano → mapa, `key-day.png` y `key-night.png` (la pantalla de inicio del
+  videojuego, también 480 × 300), tres escenas (talleres, pabellones, el espacio
+  en renta), hojas rotas y la textura de papel. Quien camina usa la hoja de sprites
+  `public/assets/characters/avatars/creativa.png` (16 × 28, la misma del recorrido).
+- **Una sola geometría**: el plano (`places.ts`, unidades de plano) y el mapa
+  (`world.ts`, px del mapa) describen el mismo predio; `ax.ts` (`flatX` / `flatY`)
+  lleva del uno al otro. Si el arte del mapa cambia, se vuelven a trazar los
+  rectángulos de `world.ts` encima del PNG.
+- **Datos compartidos**: contacto y teléfonos salen de `src/data/spaces.ts`; la
+  fecha de PATIO, de `src/data/events.ts` (`nextEvent`). Cuando el evento pasa,
+  la fila de PATIO, la cinta y el juego dejan de decir fecha solos.
+- **Reglas de contenido** (las mismas de siempre): sin precios, sin fechas ni
+  detalles que Emilio no haya dado, sin logos de los inquilinos (solo nombres),
+  sin flechas ni triángulos de texto en botones (iOS los pinta como emoji: van
+  dibujados en CSS, `.lb-out` / `.lb-tri`).
+- **Idioma**: el sitio abre en inglés (`DEFAULT_LANG` en `copy.ts`; se cambia en
+  una palabra). El pie cambia a español y la elección se guarda en el navegador;
+  `labortulum.com/?lang=es` abre en español (para mandarle el enlace a alguien).
+  PATIO conserva su fórmula tal como se ha publicado: *Open workshop · Creative
+  bazaar*. Lo que leen los buscadores sigue en español a propósito: título y
+  descripción de `index.html`, JSON-LD y `/acerca/`. La tarjeta que sale al
+  compartir el enlace (Open Graph / Twitter) va en inglés, con el titular del sitio.
+- **Solo nombres**: ni la lista, ni los techos, ni el piso llevan números. En el
+  techo va el nombre (el del espacio en renta dice "Disponible", que es lo que
+  importa); a la derecha de cada fila, lo único que hay que saber: el oficio de
+  quien ya abrió y el estado de lo demás. El único color de la lista es el punto
+  naranja del espacio disponible (el mismo del techo y del botón del menú).
+- **El videojuego** tiene su sección (`#juego`, enlazada desde el menú): su
+  dibujo, una caja de diálogo que dice qué es y **Jugar**. En escritorio la
+  página sube a la hoja y el plano se vuelve mapa; en teléfono abre a pantalla
+  completa.
+- **Cambiar un inquilino o un estado**: `copy.ts` (fila y techo, en los dos
+  idiomas) y `links.ts` (su botón); además `/acerca/` y el JSON-LD de
+  `index.html` (a mano), y la vista previa si cambia el plano
+  (`node scripts/gen-og.mjs`, subiendo la versión).
+- **Enlaces directos** para campañas: `labortulum.com/#patio`, `/#p02`, `/#nave`,
+  `/#veta`… abren ese lugar al llegar (los ids de `places.ts`).
+- **Anunciar un PATIO**: un objeto en `EVENTS` (`events.ts`). Si termina pasada
+  la medianoche, `end` menor que `start` (18:00 → 00:30): `eventEnd` lo lleva al
+  día siguiente. Luego `/acerca/` y el JSON-LD.
+
+---
+
+# El recorrido anterior (`?classic`)
+
+> **"No navegar la página. Recorrer el taller."** V0: *puedo caminar por La Bor.* ·
+> V1: *puedo hacer cosas dentro de La Bor.* · V2: *se siente como un juego pequeño
+> y real, primero en el teléfono.* Sus datos de espacios (`spaces.ts`: pabellón 04
+> reservado, 01 y 03 sin nombre) son los de dic 2026 y ya no se actualizan.
 
 ## Arquitectura (V2)
 
@@ -334,8 +418,9 @@ agregar más interacciones con esa persona, el punto de entrada es
 - `index.html`: título y descripción con intención de búsqueda (talleres,
   carpintería, herrería, joyería, renta de taller y renta para eventos en Tulum, La Veleta),
   canonical `https://www.labortulum.com/`, robots, geo/ICBM, Open Graph y
-  Twitter (`public/og/labor-og-v2.jpg` 1200×630, la genera `node scripts/gen-og.mjs`;
-  si cambia el texto se sube la versión del nombre para que las redes no muestren la guardada), PWA (`manifest.webmanifest`,
+  Twitter (`public/og/labor-og-v4.jpg` 1200×630: el logo y el plano limpio, capturados
+  del sitio mismo por `node scripts/gen-og.mjs` con `vite preview` corriendo;
+  si cambia se sube la versión del nombre para que las redes no muestren la guardada), PWA (`manifest.webmanifest`,
   iconos 192/512/180) y `<noscript>` con resumen y enlace a `/acerca/`.
 - **JSON-LD** (`@graph`): WebSite, Organization+LocalBusiness (dirección,
   geo, `hasMap` a Google Maps, teléfonos, los tres talleres como
@@ -435,7 +520,14 @@ src/
 
 ## Pruebas
 
-`tests/smoke.mjs` (Playwright) recorre el sitio construido de punta a punta:
+`tests/landing.mjs` (Playwright) recorre el landing construido en escritorio
+(1440×900) y teléfono (390×844): lista, plano, día/noche, Play, caminar con
+teclado y con toque, entrar a un lugar, el cartel del espacio en renta, el índice,
+volver al plano, PATIO sin fecha cuando no hay evento, los dos idiomas (el
+recorrido completo en español con `?lang=es`; cómo abre, en inglés, en escritorio
+y teléfono) y lo que se publica sin JS (JSON-LD, vista previa, arte, `/acerca/`).
+
+`tests/smoke.mjs` (Playwright) recorre el recorrido anterior (`?classic`) de punta a punta:
 intro, selector, estados, geometría (qué se pisa y qué no), techos, fichas,
 la nave como renta para eventos (letrero, ficha, menú, metadatos), Juan, Adrián,
 cartas escondidas (ruta real a cada una, carta final, "IR CON
@@ -444,7 +536,8 @@ y `/acerca/`. Vive en el repo para no perderse al reiniciar el contenedor.
 
 ```
 npm run build && npx vite preview --port 4173 &
-node tests/smoke.mjs            # 390x844; también: node tests/smoke.mjs 844x390
+node tests/landing.mjs          # el landing y el juego de adentro
+node tests/smoke.mjs            # el recorrido anterior: 390x844; también: node tests/smoke.mjs 844x390
 LABOR_SHOTS=/ruta node tests/smoke.mjs   # guarda capturas
 ```
 

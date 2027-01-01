@@ -125,3 +125,67 @@
   y el modo `?mapdebug=1` solo los carga en desarrollo.
 - **`npx tsc --noEmit -p .` no revisa nada aquí** (el tsconfig raíz solo tiene
   referencias): el chequeo de tipos real es `npm run build` (`tsc -b`).
+
+## Landing (dic 2026)
+
+- **Un reinicio con clase + etiqueta le gana a una clase sola**: `.lb h2 { margin: 0 }`
+  anuló los márgenes de `.lb-g-paper__h` y `.lb a { color: inherit }` dejó negro
+  sobre negro el texto de una placa. Los reinicios van con `:where()` (peso cero).
+- **`hidden` pierde contra cualquier `display` de una clase**: la placa "Walk in"
+  seguía a la vista. Lo que se esconde con el atributo lleva `.clase[hidden] { display: none }`.
+- **`textContent` pega los `<span>` y se come los `<br>`**: "ComunalOpening soon",
+  "One spaceleft.". En pruebas, `innerText` o el texto de cada elemento por separado.
+- **Un evento que cruza la medianoche** (6 pm a 12:30 am) tenía el fin antes que el
+  inicio: nunca era "próximo". `eventEnd` suma un día cuando `end` ≤ `start`; el
+  rótulo de horario ya no asume PM en las dos puntas.
+- **Anunciar un evento cambia el "hoy" de las pruebas**: las comprobaciones de
+  "día sin evento" (sin montaje, sin "!") llevan reloj fijo en un día sin anuncio.
+- **La vista previa se saca del sitio mismo**, no de una hoja aparte: así no se
+  desfasa del logo ni del plano. Va con el plano limpio (sin nombres ni estados)
+  para que no caduque, y por eso se captura a menos de 1060 px de ancho
+  (composición de teléfono) con `deviceScaleFactor` 1.2.
+- **El arte en pixeles se guarda a su tamaño nativo** (480 × 300) y se agranda en
+  pantalla; subirlo ya agrandado ×3 pesaba 15 veces más sin verse distinto.
+- **El recorrido anterior no se borra para cambiar la entrada**: quedó detrás de
+  `?classic` con sus hojas de estilo cargadas solo ahí. Sus pruebas apuntan a esa
+  dirección.
+- **"Se ve un poco AI"** (Emilio, 30 dic): lo delataban las versalitas espaciadas
+  en todo, las pastillas de color por estado, la caja de "SHEET 01 / NOT TO
+  SCALE", la retícula de letras y números en los márgenes y los números de hoja
+  en lista, techos y piso. Fino es: solo nombres, una familia en pocas medidas,
+  gris para lo secundario, líneas de un pixel, un solo acento (el punto naranja
+  del espacio disponible). Si un adorno no dice nada, no va.
+- **La comunicación de la marca va en inglés** (Emilio lo corrigió la noche del
+  30 dic: "los textos están terribles todos en español... ya te había dicho").
+  Horas antes yo había pasado el sitio y los posts a español por leer al pie de
+  la letra un mensaje que citaba ejemplos en inglés. El sitio abre en inglés
+  (`DEFAULT_LANG` en `copy.ts`); el español queda a elección en el pie, no por
+  idioma del navegador: quien abre el sitio ve lo mismo que Emilio. PATIO conserva
+  su fórmula publicada (*Open workshop · Creative bazaar*). Si un mensaje
+  contradice una instrucción anterior sobre el idioma, se pregunta antes de
+  traducir todo.
+- **El videojuego se presenta en su propio lugar**: un botón "Play" suelto sobre
+  el plano no se entendía. Tiene su franja (dibujo, qué es, Jugar) y el menú la
+  enlaza; el plano ya no lleva nada del juego encima salvo quien lo camina.
+- **Un `position: absolute` dentro de una caja de ancho 0 parte el texto palabra
+  por palabra**: el titular nuevo (sin `nowrap`) salió en columna. En la hoja,
+  los textos sueltos llevan `white-space: nowrap` o un ancho.
+- **Contra un muro, quien camina se acerca de a poquito** (cada cuadro prueba su
+  paso completo; uno corto sí cabe): una prueba que exigía 0 px de diferencia
+  falló por redondeo. Se compara con 1 px de tolerancia.
+
+## Despliegue (dic 2026)
+
+- **La rama por defecto es producción** (`claude/new-session-ikpkr4`): Vercel
+  publica en labortulum.com cada push que recibe. Una sesión que nace en esa
+  rama no hace commit ahí "para ir guardando". El sitio nuevo se trabajó en
+  `landing-2027` y se propuso con un pull request en borrador; los pasos para
+  salir y para volver atrás están en `CLAUDE.md`.
+- **El estado de un despliegue se lee en GitHub** (`gh api repos/<dueño>/<repo>/commits/<sha>/status`,
+  contexto "Vercel", y `/deployments`): el conector de Vercel de la sesión no
+  tenía permiso sobre el proyecto `la-bor`. GraphQL de GitHub tampoco está
+  disponible en estas sesiones: `gh pr ...` falla; se usa `gh api` (REST).
+- **Las vistas previas de Vercel piden sesión**: `curl` y los lectores de
+  páginas reciben una redirección al inicio de sesión. Para comprobar que la
+  vista previa es el mismo build, se abre en el navegador de Emilio y se
+  comparan los nombres con hash de `/assets/index-*.js` con los de `dist/`.
