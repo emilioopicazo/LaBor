@@ -10,14 +10,14 @@ llaves, contraseñas ni datos privados en ningún archivo.
 | | Rama | Qué sirve | Dónde se ve |
 |---|---|---|---|
 | **Producción** | `claude/new-session-ikpkr4` (la rama por defecto) | El recorrido anterior (commit `c8fd1c2`, 2 dic 2026) | https://www.labortulum.com |
-| **Sitio nuevo** | `landing-2027` | El landing (`src/landing/`): el plano, quién está, PATIO de noche y el videojuego adentro | La vista previa de Vercel de esa rama (pide sesión de Vercel) |
+| **Sitio nuevo** | `landing-2027` | El landing (`src/landing/`): el plano, quién está, PATIO de noche y el videojuego adentro | https://la-bor-git-landing-2027-emiliopicazo.vercel.app (la vista previa de la rama; pide sesión de Vercel) |
 
 - Vercel (proyecto `la-bor`, equipo `emiliopicazo`) está conectado a GitHub:
   **cada push a la rama de producción se publica solo** en labortulum.com;
   cada push a cualquier otra rama genera una vista previa y no toca producción.
-- `landing-2027` está terminada, probada y **lista para salir**. Hay un pull
-  request en borrador de `landing-2027` hacia la rama de producción: fusionarlo
-  **es** desplegar.
+- `landing-2027` está terminada, probada y **lista para salir**. El pull
+  request #1 (en borrador) va de `landing-2027` a la rama de producción:
+  fusionarlo **es** desplegar.
 - El sitio nuevo está **en pausa**: sale cuando Emilio lo diga.
 
 ## Regla de oro
@@ -64,7 +64,7 @@ visto.
    `landing-2027`, resuelve, vuelve a probar y sigue.
 3. Pruebas en verde sobre ese commit exacto.
 4. Publicar, de una de dos maneras (las dos hacen lo mismo):
-   - En GitHub: abrir el pull request, **Ready for review** y **Merge**.
+   - En GitHub: abrir el pull request #1, **Ready for review** y **Merge**.
    - Desde la terminal, con la sesión parada en la rama de producción:
      ```bash
      git fetch origin landing-2027

@@ -173,3 +173,19 @@
 - **Contra un muro, quien camina se acerca de a poquito** (cada cuadro prueba su
   paso completo; uno corto sí cabe): una prueba que exigía 0 px de diferencia
   falló por redondeo. Se compara con 1 px de tolerancia.
+
+## Despliegue (dic 2026)
+
+- **La rama por defecto es producción** (`claude/new-session-ikpkr4`): Vercel
+  publica en labortulum.com cada push que recibe. Una sesión que nace en esa
+  rama no hace commit ahí "para ir guardando". El sitio nuevo se trabajó en
+  `landing-2027` y se propuso con un pull request en borrador; los pasos para
+  salir y para volver atrás están en `CLAUDE.md`.
+- **El estado de un despliegue se lee en GitHub** (`gh api repos/<dueño>/<repo>/commits/<sha>/status`,
+  contexto "Vercel", y `/deployments`): el conector de Vercel de la sesión no
+  tenía permiso sobre el proyecto `la-bor`. GraphQL de GitHub tampoco está
+  disponible en estas sesiones: `gh pr ...` falla; se usa `gh api` (REST).
+- **Las vistas previas de Vercel piden sesión**: `curl` y los lectores de
+  páginas reciben una redirección al inicio de sesión. Para comprobar que la
+  vista previa es el mismo build, se abre en el navegador de Emilio y se
+  comparan los nombres con hash de `/assets/index-*.js` con los de `dist/`.
