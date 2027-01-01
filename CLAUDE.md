@@ -55,9 +55,10 @@ visto.
 
 1. Repasar con él la lista de **Pendiente de Emilio** (abajo). Lo que no esté
    confirmado se corrige antes, en `landing-2027`.
-2. Comprobar que `landing-2027` contiene todo lo de producción:
+2. Comprobar que `landing-2027` contiene todo lo de producción (sirve en
+   cualquier clon, también en los que solo traen una rama):
    ```bash
-   git fetch origin
+   git fetch origin claude/new-session-ikpkr4:refs/remotes/origin/claude/new-session-ikpkr4 landing-2027:refs/remotes/origin/landing-2027
    git merge-base --is-ancestor origin/claude/new-session-ikpkr4 origin/landing-2027 && echo "avance directo"
    ```
    Si no dice "avance directo", alguien empujó a producción: trae esa rama a
@@ -65,13 +66,13 @@ visto.
 3. Pruebas en verde sobre ese commit exacto.
 4. Publicar, de una de dos maneras (las dos hacen lo mismo):
    - En GitHub: abrir el pull request #1, **Ready for review** y **Merge**.
-   - Desde la terminal, con la sesión parada en la rama de producción:
+   - Desde la terminal, después del `fetch` del paso 2:
      ```bash
-     git fetch origin landing-2027
-     git merge --ff-only FETCH_HEAD
-     git push origin claude/new-session-ikpkr4
+     git push origin refs/remotes/origin/landing-2027:refs/heads/claude/new-session-ikpkr4
      ```
-     (`--ff-only` se niega si las ramas se separaron; en ese caso, paso 2.)
+     Publica exactamente el commit que se probó. No lleva `--force`: si no es
+     un avance directo, git lo rechaza y se vuelve al paso 2. Si la sesión
+     está parada en la rama de producción, después `git pull --ff-only`.
 5. Esperar a Vercel (en GitHub, el estado del commit: contexto "Vercel") y
    comprobar producción:
    ```bash
