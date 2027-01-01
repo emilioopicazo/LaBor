@@ -7,9 +7,12 @@ El sitio de La Bor (labortulum.com): complejo de talleres en La Veleta, Tulum, Q
 > **videojuego** tiene su propia sección: con **Jugar**, la página sube y el
 > plano se vuelve un mapa en pixel art que se recorre caminando.
 
+> **Estado, ramas y cómo se despliega: `CLAUDE.md`.** La rama por defecto es
+> producción: cada push se publica solo en labortulum.com.
+
 Desde dic 2026 la entrada es el **landing** (`src/landing/`): editorial, **en
-español** (títulos e información; el inglés se elige en el pie), con la marca
-nueva (LaBor + TALLERES, papel / tinta / primer / naranja / verde máquina).
+inglés** como toda la comunicación de la marca (el español se elige en el pie),
+con la marca nueva (LaBor + TALLERES, papel / tinta / primer / naranja / verde máquina).
 Fino: solo nombres (sin números de hoja), gris para lo secundario, líneas de un
 pixel, sin pastillas de color ni cajas. El juego vive **dentro** del landing y
 lo apoya: no es la entrada, no tiene selector de personaje ni misión, y es otro
@@ -70,10 +73,13 @@ landing.css   todo con prefijo `lb-` para no cruzarse con las hojas del recorrid
   detalles que Emilio no haya dado, sin logos de los inquilinos (solo nombres),
   sin flechas ni triángulos de texto en botones (iOS los pinta como emoji: van
   dibujados en CSS, `.lb-out` / `.lb-tri`).
-- **Idioma**: el sitio abre en español (`DEFAULT_LANG` en `copy.ts`). El pie
-  cambia a inglés y la elección se guarda en el navegador; `labortulum.com/?lang=en`
-  abre en inglés (para mandarle el enlace a alguien). PATIO conserva su fórmula
-  tal como se ha publicado: *Open workshop · Creative bazaar*.
+- **Idioma**: el sitio abre en inglés (`DEFAULT_LANG` en `copy.ts`; se cambia en
+  una palabra). El pie cambia a español y la elección se guarda en el navegador;
+  `labortulum.com/?lang=es` abre en español (para mandarle el enlace a alguien).
+  PATIO conserva su fórmula tal como se ha publicado: *Open workshop · Creative
+  bazaar*. Lo que leen los buscadores sigue en español a propósito: título y
+  descripción de `index.html`, JSON-LD y `/acerca/`. La tarjeta que sale al
+  compartir el enlace (Open Graph / Twitter) va en inglés, con el titular del sitio.
 - **Solo nombres**: ni la lista, ni los techos, ni el piso llevan números. En el
   techo va el nombre (el del espacio en renta dice "Disponible", que es lo que
   importa); a la derecha de cada fila, lo único que hay que saber: el oficio de
@@ -517,8 +523,9 @@ src/
 `tests/landing.mjs` (Playwright) recorre el landing construido en escritorio
 (1440×900) y teléfono (390×844): lista, plano, día/noche, Play, caminar con
 teclado y con toque, entrar a un lugar, el cartel del espacio en renta, el índice,
-volver al plano, PATIO sin fecha cuando no hay evento, y lo que se publica sin JS
-(JSON-LD, vista previa, arte, `/acerca/`).
+volver al plano, PATIO sin fecha cuando no hay evento, los dos idiomas (el
+recorrido completo en español con `?lang=es`; cómo abre, en inglés, en escritorio
+y teléfono) y lo que se publica sin JS (JSON-LD, vista previa, arte, `/acerca/`).
 
 `tests/smoke.mjs` (Playwright) recorre el recorrido anterior (`?classic`) de punta a punta:
 intro, selector, estados, geometría (qué se pisa y qué no), techos, fichas,

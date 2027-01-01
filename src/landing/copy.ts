@@ -1,17 +1,18 @@
 // ============================================================
 // LaBor — landing: lo que se dice.
-// El sitio habla español (títulos e información); el inglés se elige
-// en el pie y se queda guardado. Regla de la casa: solo datos que
-// Emilio dio. Sin precios, sin fechas inventadas, sin detalles del
-// espacio que nadie dijo. PATIO conserva su fórmula tal como se ha
-// publicado: Open workshop · Creative bazaar.
+// El sitio abre en inglés, como toda la comunicación de la marca; el
+// español se elige en el pie y se queda guardado (o se pide en el
+// enlace: ?lang=es). Regla de la casa: solo datos que Emilio dio. Sin
+// precios, sin fechas inventadas, sin detalles del espacio que nadie
+// dijo. PATIO conserva su fórmula tal como se ha publicado:
+// Open workshop · Creative bazaar.
 // ============================================================
 
 import type { LaborEvent } from "../data/events"
 
 export type Lang = "es" | "en"
 /** el idioma con el que abre el sitio (se cambia aquí, en una palabra) */
-export const DEFAULT_LANG: Lang = "es"
+export const DEFAULT_LANG: Lang = "en"
 
 export type RoofId = "veta" | "mannno" | "contraste" | "p01" | "p03" | "p02" | "nave" | "soon"
 export type PlaceKey = RoofId | "patio"
@@ -262,7 +263,7 @@ export const COPY: Record<Lang, Copy> = { es, en }
 const KEY = "labor.lang"
 const isLang = (v: unknown): v is Lang => v === "es" || v === "en"
 
-/** el idioma al llegar: ?lang=en|es en el enlace, luego lo que la persona eligió antes, luego español */
+/** el idioma al llegar: ?lang=en|es en el enlace, luego lo que la persona eligió antes, luego el del sitio (DEFAULT_LANG) */
 export function startLang(): Lang {
   if (typeof window === "undefined") return DEFAULT_LANG
   const asked = new URLSearchParams(window.location.search).get("lang")

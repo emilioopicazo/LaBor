@@ -155,10 +155,15 @@
   en lista, techos y piso. Fino es: solo nombres, una familia en pocas medidas,
   gris para lo secundario, líneas de un pixel, un solo acento (el punto naranja
   del espacio disponible). Si un adorno no dice nada, no va.
-- **La comunicación va en español** (títulos e información). El inglés quedó a
-  elección en el pie (`copy.ts`), no por idioma del navegador: quien abre el
-  sitio ve lo mismo que Emilio. PATIO conserva su fórmula publicada (*Open
-  workshop · Creative bazaar*).
+- **La comunicación de la marca va en inglés** (Emilio lo corrigió la noche del
+  30 dic: "los textos están terribles todos en español... ya te había dicho").
+  Horas antes yo había pasado el sitio y los posts a español por leer al pie de
+  la letra un mensaje que citaba ejemplos en inglés. El sitio abre en inglés
+  (`DEFAULT_LANG` en `copy.ts`); el español queda a elección en el pie, no por
+  idioma del navegador: quien abre el sitio ve lo mismo que Emilio. PATIO conserva
+  su fórmula publicada (*Open workshop · Creative bazaar*). Si un mensaje
+  contradice una instrucción anterior sobre el idioma, se pregunta antes de
+  traducir todo.
 - **El videojuego se presenta en su propio lugar**: un botón "Play" suelto sobre
   el plano no se entendía. Tiene su franja (dibujo, qué es, Jugar) y el menú la
   enlaza; el plano ya no lleva nada del juego encima salvo quien lo camina.

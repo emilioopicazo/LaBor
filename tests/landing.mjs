@@ -4,9 +4,11 @@
 //   node tests/landing.mjs
 // Recorre la hoja de escritorio (1440×900) y la columna de teléfono
 // (390×844): la lista, el plano, día/noche, la sección del videojuego y
-// Jugar, caminar, entrar a un lugar, el índice y volver. El sitio habla
-// español; el inglés se elige en el pie. También lo que se publica sin JS:
-// metadatos, JSON-LD y los archivos del arte.
+// Jugar, caminar, entrar a un lugar, el índice y volver. El sitio abre en
+// inglés; el español se pide en el enlace (?lang=es) o se elige en el pie.
+// El recorrido completo se hace en español (así se prueban los dos idiomas:
+// el inglés en 4c y 4d). También lo que se publica sin JS: metadatos,
+// JSON-LD y los archivos del arte.
 // Variables: LABOR_URL (default http://localhost:4173), LABOR_SHOTS (carpeta de capturas, opcional)
 // ============================================================
 import { createRequire } from "node:module"
@@ -24,7 +26,7 @@ const results = []
 const check = (name, ok, info = "") => { results.push({ name, ok: !!ok, info }); console.log(`${ok ? "PASS" : "FAIL"} ${name}${info ? " — " + info : ""}`) }
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true })
 
-async function open({ w, h, touch = false, clock = BEFORE, lang = "en-US", ruta = "/" }) {
+async function open({ w, h, touch = false, clock = BEFORE, lang = "en-US", ruta = "/?lang=es" }) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2 : 1, timezoneId: "America/Cancun", locale: lang })
   const page = await ctx.newPage()
   const errors = []
@@ -52,7 +54,7 @@ async function open({ w, h, touch = false, clock = BEFORE, lang = "en-US", ruta 
 {
   const t = await open({ w: 1440, h: 900 })
   const { page } = t
-  check("hoja: titular en español, logo y nueve filas", (await t.text(".lb-h1")) === "Talleres alrededor de un patio. Madera, metal y plata en La Veleta, Tulum." && (await page.locator(".lb-lockup").count()) >= 2 && (await page.locator(".lb-row").count()) === 9 && (await page.evaluate(() => document.documentElement.lang)) === "es-MX")
+  check("hoja en español (?lang=es): titular, logo y nueve filas", (await t.text(".lb-h1")) === "Talleres alrededor de un patio. Madera, metal y plata en La Veleta, Tulum." && (await page.locator(".lb-lockup").count()) >= 2 && (await page.locator(".lb-row").count()) === 9 && (await page.evaluate(() => document.documentElement.lang)) === "es-MX")
   const sheet = await t.text(".lb")
   check("hoja: sin precios, sin naves en renta y sin emojis de flecha", !/\$\s?\d|MXN|naves\b|Nave 0\d/i.test(sheet) && !/[\u2197\u25B6]/.test(sheet), (sheet.match(/.{0,30}(\$|MXN|naves).{0,30}/i) || [""])[0])
   // solo nombres: ni números de hoja en la lista, ni en los techos, ni en el piso, ni retícula en los márgenes
@@ -205,22 +207,49 @@ async function open({ w, h, touch = false, clock = BEFORE, lang = "en-US", ruta 
   await ctx.close()
 }
 
-// ---------- 4c · en inglés: se pide en el enlace o se elige en el pie, y se queda ----------
+// ---------- 4c · el sitio abre en inglés; el español se elige en el pie, y se queda ----------
 {
-  const t = await open({ w: 1440, h: 900, ruta: "/?lang=en" })
+  const t = await open({ w: 1440, h: 900, ruta: "/" })
   const { page } = t
   const tags = [await t.tag("Comunal"), await t.tag("Pabellón 02"), await t.tag("PATIO"), await t.tag("VETA")]
-  check("inglés por enlace (?lang=en): titular, lista y techos", (await t.text(".lb-h1")) === "Workshops around a yard. Wood, metal and silver in La Veleta, Tulum." && tags.join(" | ") === "Opening soon | Available | 14 January | Wood" && (await t.text(".lb-rf-nave")) === "THE HALL" && (await page.evaluate(() => document.documentElement.lang)) === "en", `${await t.text(".lb-h1")} · ${tags.join(" | ")} · ${await t.text(".lb-rf-nave")}`)
+  check("abre en inglés (sin pedirlo): titular, lista y techos", (await t.text(".lb-h1")) === "Workshops around a yard. Wood, metal and silver in La Veleta, Tulum." && tags.join(" | ") === "Opening soon | Available | 14 January | Wood" && (await t.text(".lb-rf-nave")) === "THE HALL" && (await page.evaluate(() => document.documentElement.lang)) === "en", `${await t.text(".lb-h1")} · ${tags.join(" | ")} · ${await t.text(".lb-rf-nave")}`)
   await t.row("Pabellón 02").locator(".lb-rowh").click()
   const wa = decodeURIComponent((await t.row("Pabellón 02").locator("a").first().getAttribute("href")) ?? "")
   check("inglés: el mensaje de WhatsApp va en inglés", wa.includes("Hi LaBor, I am interested in Pabellón 02"), wa)
+  const sheet = await t.text(".lb")
+  check("inglés: sin precios, sin flechas de texto y la hoja cabe a lo ancho", !/\$\s?\d|MXN/i.test(sheet) && !/[\u2197\u25B6]/.test(sheet) && (await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)))
+  await t.shot("hoja-en")
   await page.locator(".lb-ft__lang", { hasText: "Español" }).click()
-  check("el pie cambia el idioma", await t.waitFor(async () => (await t.text(".lb-h1")).startsWith("Talleres alrededor de un patio.") && (await page.locator(".lb-ft__lang").textContent()) === "English", 2000))
-  await page.locator(".lb-ft__lang").click()
+  check("el pie cambia el idioma", await t.waitFor(async () => (await t.text(".lb-h1")).startsWith("Talleres alrededor de un patio.") && (await page.locator(".lb-ft__lang").textContent()) === "English" && (await page.evaluate(() => document.documentElement.lang)) === "es-MX", 2000))
   await page.goto(URL + "/", { waitUntil: "load" })
   await page.waitForSelector(".lb-lg")
-  check("el idioma elegido se queda para la siguiente visita", (await t.text(".lb-h1")).startsWith("Workshops around a yard."))
+  check("el idioma elegido se queda para la siguiente visita", (await t.text(".lb-h1")).startsWith("Talleres alrededor de un patio."))
+  await page.locator(".lb-ft__lang", { hasText: "English" }).click()
+  check("y se puede volver al inglés", await t.waitFor(async () => (await t.text(".lb-h1")).startsWith("Workshops around a yard."), 2000))
   check("inglés: sin errores JS", t.errors.length === 0, t.errors.join(" | "))
+  await t.ctx.close()
+}
+
+// ---------- 4d · teléfono en inglés (como abre): cabe, se toca y se juega ----------
+{
+  const t = await open({ w: 390, h: 844, touch: true, ruta: "/" })
+  const { page } = t
+  check("teléfono en inglés: columna, titular y lista completa", (await page.locator(".lb-stack").count()) === 1 && (await t.text(".lb-h1")).startsWith("Workshops around a yard.") && (await page.locator(".lb-row").count()) === 9)
+  check("teléfono en inglés: nada se sale a lo ancho", await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+  const objetivos = await page.locator(".lb-rowh, .lb-sw button, .lb-s-top .lb-cta, .lb-play, .lb-ft__lang, .lb-ft__end a").evaluateAll((els) => Math.min(...els.map((el) => el.getBoundingClientRect().height)))
+  check("teléfono en inglés: botones de al menos 44 px de alto", objetivos >= 44, `${objetivos}`)
+  await page.locator(".lb-rf-p02").tap()
+  const fila = await t.waitFor(async () => (await t.row("Pabellón 02").locator(".lb-rowh").getAttribute("aria-expanded")) === "true", 3000)
+  const wa = decodeURIComponent((await t.row("Pabellón 02").locator("a").first().getAttribute("href")) ?? "")
+  check("teléfono en inglés: el techo abre su fila y el mensaje va en inglés", fila && wa.includes("Hi LaBor, I am interested in Pabellón 02"), wa)
+  await t.shot("columna-en")
+  await page.locator(".lb-play").tap()
+  check("teléfono en inglés: el juego abre a pantalla completa", await t.waitFor(() => page.locator(".lb-g--full.is-tall").isVisible(), 6000))
+  await page.waitForTimeout(600)
+  await page.locator(".lb-g-hud .lb-plate", { hasText: "Index" }).tap()
+  check("teléfono en inglés: el índice cabe entero", await page.locator(".lb-g-index__sheet").evaluate((el) => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight }))
+  await t.shot("juego-telefono-en")
+  check("teléfono en inglés: sin errores JS", t.errors.length === 0, t.errors.join(" | "))
   await t.ctx.close()
 }
 
